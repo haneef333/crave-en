@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
+import { CircleAlert, CircleCheck } from 'lucide-react'
 
 const ToastContext = createContext(() => {})
 
@@ -27,7 +28,10 @@ export function ToastProvider({ children }) {
               exit={{ opacity: 0, y: 8, transition: { duration: 0.2 } }}
               transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
             >
-              {toast.message}
+              {toast.tone === 'bad'
+                ? <CircleAlert size={18} strokeWidth={2} aria-hidden="true" />
+                : <CircleCheck size={18} strokeWidth={2} aria-hidden="true" />}
+              <span>{toast.message}</span>
             </motion.div>
           )}
         </AnimatePresence>

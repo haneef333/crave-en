@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Package } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { errorMessage, getMyOrders } from '../api/client'
 import { StatusPill } from '../components/OrderStatus'
@@ -34,6 +35,7 @@ export default function Orders() {
       {!orders && !error && <p className="muted">Loading your orders…</p>}
       {orders?.length === 0 && (
         <div className="empty">
+          <Package className="empty-icon" size={40} strokeWidth={1.25} aria-hidden="true" />
           <p>You haven’t ordered anything yet.</p>
           <Link to="/menu" className="btn btn-primary">Browse the menu</Link>
         </div>

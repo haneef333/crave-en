@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { Check, Plus } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import ProductArt from './ProductArt'
 import QuantityStepper from './QuantityStepper'
@@ -64,10 +65,13 @@ export default function ProductCard({ product, availability, onOpen }) {
           // Items with options open the sheet so the customer can choose
           <button
             type="button"
-            className="btn btn-add"
+            className={`btn btn-add${inCart ? ' is-in-cart' : ''}`}
             onClick={() => (onOpen ? onOpen(product) : navigate(`/menu/${product.slug}`))}
+            aria-label={inCart ? `${product.name}: ${inCart} in cart, add another` : `Choose options for ${product.name}`}
           >
-            {inCart ? `${inCart} in cart` : 'Choose options'}
+            {inCart
+              ? <><Check size={17} strokeWidth={2} aria-hidden="true" />{inCart} in cart</>
+              : <><Plus size={17} strokeWidth={2} aria-hidden="true" />Add</>}
           </button>
         ) : inCart ? (
           <QuantityStepper
@@ -78,8 +82,8 @@ export default function ProductCard({ product, availability, onOpen }) {
             small
           />
         ) : (
-          <button type="button" className="btn btn-add" disabled={atLimit} onClick={addOne}>
-            Add
+          <button type="button" className="btn btn-add" disabled={atLimit} onClick={addOne} aria-label={`Add ${product.name} to cart`}>
+            <Plus size={17} strokeWidth={2} aria-hidden="true" />Add
           </button>
         )}
       </div>

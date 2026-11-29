@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
+import { Check } from 'lucide-react'
 import { STATUS_LABELS } from '../config'
 import { formatDateTime } from '../utils'
 
@@ -57,7 +58,7 @@ export function OrderProgress({ order }) {
               animate={{ scale: 1 }}
               transition={{ type: 'spring', stiffness: 500, damping: 15, delay: state === 'current' ? 0.35 : 0 }}
             >
-              {state === 'done' ? '✓' : i + 1}
+              {state === 'done' ? <Check size={17} strokeWidth={2.25} aria-label="Done" /> : i + 1}
             </motion.span>
             <span className="progress-text">
               <span>{label}</span>

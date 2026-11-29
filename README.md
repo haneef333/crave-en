@@ -61,7 +61,7 @@ It works together with the [Smart Inventory System](https://github.com/haneef333
 - Email + password (bcrypt, JWT), **Continue with Google**, and **forgot password** by email (one-time, 30-minute link; only a hash of the token is stored)
 
 **Look and feel** (reasons in [docs/DESIGN.md](docs/DESIGN.md))
-- A visual identity based on Karnataka bakery signboards: Besley slab-serif headings, Anek Kannada text (it covers Kannada too), leaf-green ink, turmeric yellow and square corners
+- A plaster-and-rose visual identity (Newsreader and Hanken Grotesk, chocolate ink, one deep rose accent, Lucide line icons), designed with the taste-skill bakery rules and Vercel's Web Interface Guidelines
 - Motion only where it helps (Framer Motion): a one-time hero reveal, a "how your order is made" story that changes as you scroll, a live message preview on the cake, the photo growing from the card into the quick view, the add-to-cart flight, the price counting as you choose options, and a live order tracker. Respects "reduce motion".
 - Photo slots for the bakery's own photos (`client/src/photos.js`). Until a photo is added, a drawn bake fills its place.
 - **Installable app (PWA):** add to home screen; loads instantly on repeat visits. Orders and stock always come fresh from the server.

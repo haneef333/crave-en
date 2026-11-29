@@ -7,7 +7,9 @@ import { CartProvider } from './context/CartContext'
 import { FlyToCartProvider } from './context/FlyToCartContext'
 import { SocketProvider } from './context/SocketContext'
 import { ToastProvider } from './context/ToastContext'
-import '@fontsource-variable/besley/wght.css'
+import '@fontsource-variable/newsreader/opsz.css'
+import '@fontsource-variable/hanken-grotesk/wght.css'
+// Only for the Kannada name of the town in the footer
 import '@fontsource-variable/anek-kannada/standard.css'
 import './index.css'
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Banknote, Smartphone, Store, Truck } from 'lucide-react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { errorMessage, placeOrder, validateCoupon } from '../api/client'
@@ -131,11 +132,13 @@ export default function Checkout() {
             <div className="choice-group">
               <label className={`choice${form.fulfilment === 'pickup' ? ' is-checked' : ''}`}>
                 <input type="radio" name="fulfilment" value="pickup" checked={form.fulfilment === 'pickup'} onChange={set('fulfilment')} />
+                <Store className="choice-icon" size={22} strokeWidth={1.5} aria-hidden="true" />
                 <span className="choice-title">Pick it up</span>
                 <span className="choice-sub">Free. {BAKERY.pickupAddress}</span>
               </label>
               <label className={`choice${form.fulfilment === 'delivery' ? ' is-checked' : ''}`}>
                 <input type="radio" name="fulfilment" value="delivery" checked={form.fulfilment === 'delivery'} onChange={set('fulfilment')} />
+                <Truck className="choice-icon" size={22} strokeWidth={1.5} aria-hidden="true" />
                 <span className="choice-title">Deliver to me</span>
                 <span className="choice-sub">{meta ? formatPrice(meta.deliveryFee) : '…'} within {BAKERY.city.split(',')[0]}</span>
               </label>
@@ -191,10 +194,12 @@ export default function Checkout() {
             <div className="choice-group">
               <label className={`choice${form.paymentMethod === 'cash' ? ' is-checked' : ''}`}>
                 <input type="radio" name="payment" value="cash" checked={form.paymentMethod === 'cash'} onChange={set('paymentMethod')} />
+                <Banknote className="choice-icon" size={22} strokeWidth={1.5} aria-hidden="true" />
                 <span className="choice-title">Cash</span>
               </label>
               <label className={`choice${form.paymentMethod === 'upi' ? ' is-checked' : ''}`}>
                 <input type="radio" name="payment" value="upi" checked={form.paymentMethod === 'upi'} onChange={set('paymentMethod')} />
+                <Smartphone className="choice-icon" size={22} strokeWidth={1.5} aria-hidden="true" />
                 <span className="choice-title">UPI</span>
               </label>
             </div>

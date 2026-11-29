@@ -13,11 +13,11 @@ export function Stars({ value = 0, size = 16, label }) {
           <svg key={i} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
             <defs>
               <linearGradient id={`star-${i}-${Math.round(fill * 100)}`}>
-                <stop offset={`${fill * 100}%`} stopColor="var(--butter-deep)" />
+                <stop offset={`${fill * 100}%`} stopColor="var(--accent)" />
                 <stop offset={`${fill * 100}%`} stopColor="transparent" />
               </linearGradient>
             </defs>
-            <path d={STAR} fill={`url(#star-${i}-${Math.round(fill * 100)})`} stroke="var(--cocoa)" strokeWidth="1.5" strokeLinejoin="round" />
+            <path d={STAR} fill={`url(#star-${i}-${Math.round(fill * 100)})`} stroke="var(--accent)" strokeWidth="1.5" strokeLinejoin="round" />
           </svg>
         )
       })}
@@ -44,7 +44,7 @@ export function StarInput({ value, onChange, size = 30 }) {
           animate={{ scale: shown >= i ? 1.08 : 1 }}
         >
           <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-            <path d={STAR} fill={shown >= i ? 'var(--butter-deep)' : 'var(--white)'} stroke="var(--cocoa)" strokeWidth="1.5" strokeLinejoin="round" />
+            <path d={STAR} fill={shown >= i ? 'var(--accent)' : 'var(--card)'} stroke="var(--accent)" strokeWidth="1.5" strokeLinejoin="round" />
           </svg>
         </motion.button>
       ))}

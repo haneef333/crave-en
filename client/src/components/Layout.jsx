@@ -1,12 +1,28 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useOutlet } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
+import { Clock, LogIn, LogOut, MapPin, Menu as MenuIcon, Phone, ShoppingBag, X } from 'lucide-react'
 import { BAKERY } from '../config'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
 import { useFlyToCart } from '../context/FlyToCartContext'
 import CartDrawer from './CartDrawer'
 import { AnimatedPrice, RollingNumber } from './Motion'
+
+const tel = `tel:${BAKERY.phone.replace(/\s/g, '')}`
+
+// The bakery's mark: four rose petals round a plaster centre. Drawn for Crave En.
+export function BrandMark({ size = 26 }) {
+  return (
+    <svg className="brand-mark" width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
+      <circle cx="16" cy="9" r="7" />
+      <circle cx="23" cy="16" r="7" />
+      <circle cx="16" cy="23" r="7" />
+      <circle cx="9" cy="16" r="7" />
+      <circle cx="16" cy="16" r="3.2" className="brand-mark-centre" />
+    </svg>
+  )
+}
 
 function CartButton() {
   const { count, openCart } = useCart()
@@ -16,6 +32,7 @@ function CartButton() {
 
   return (
     <button ref={ref} type="button" className="nav-cart" onClick={openCart} aria-label={`Cart, ${count} item${count === 1 ? '' : 's'}`}>
+      <ShoppingBag size={19} strokeWidth={1.75} aria-hidden="true" />
       <span className="nav-cart-label">Cart</span>
       {/* The count bumps when a bake lands in the cart */}
       <motion.span
@@ -36,8 +53,8 @@ function useNavItems() {
   return {
     links: [
       { to: '/menu', label: 'Menu' },
-      { to: '/#cakes', label: 'Celebration cakes', hash: true },
-      { to: '/#visit', label: 'Pickup and delivery', hash: true },
+      { to: '/#cakes', label: 'Cakes', hash: true },
+      { to: '/#visit', label: 'Pickup', hash: true },
       ...(user ? [{ to: '/orders', label: 'My orders' }] : []),
       ...(isAdmin ? [{ to: '/admin/menu', label: 'Manage menu' }, { to: '/admin/coupons', label: 'Coupons' }] : []),
     ],
@@ -67,22 +84,26 @@ function Navbar() {
   return (
     <header className="site-header">
       <div className="container header-inner">
-        <Link to="/" className="wordmark">{BAKERY.name}</Link>
+        <Link to="/" className="brand" aria-label={`${BAKERY.name}, home`}>
+          <BrandMark />
+          <span className="wordmark">{BAKERY.name}</span>
+        </Link>
         <nav className="main-nav" aria-label="Main">
           <div className="nav-links">
             {links.map(item => navLink(item, 'draw'))}
             {user
-              ? <button type="button" className="link-button draw" onClick={logout}>Log out</button>
-              : <NavLink to="/login" className="draw">Log in</NavLink>}
+              ? <button type="button" className="nav-account draw" onClick={logout}><LogOut size={17} strokeWidth={1.75} aria-hidden="true" />Log out</button>
+              : <NavLink to="/login" className="nav-account draw"><LogIn size={17} strokeWidth={1.75} aria-hidden="true" />Log in</NavLink>}
           </div>
           <button
             type="button"
             className="menu-toggle"
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
+            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
             onClick={() => setMenuOpen(o => !o)}
           >
-            {menuOpen ? 'Close' : 'Menu'}
+            {menuOpen ? <X size={22} strokeWidth={1.75} aria-hidden="true" /> : <MenuIcon size={22} strokeWidth={1.75} aria-hidden="true" />}
           </button>
           <CartButton />
         </nav>
@@ -106,6 +127,11 @@ function Navbar() {
                   : <NavLink to="/login">Log in</NavLink>}
               </li>
             </ul>
+            <div className="mobile-menu-foot">
+              <p><MapPin size={18} strokeWidth={1.75} aria-hidden="true" />{BAKERY.pickupAddress}</p>
+              <p><Clock size={18} strokeWidth={1.75} aria-hidden="true" />{BAKERY.hours}</p>
+              <p><Phone size={18} strokeWidth={1.75} aria-hidden="true" /><a href={tel}>Call or WhatsApp {BAKERY.phone}</a></p>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -133,8 +159,8 @@ function MobileCartBar() {
           exit={{ y: '100%' }}
           transition={{ duration: 0.4, ease: [0.32, 0.72, 0, 1] }}
         >
-          <span>{count} item{count === 1 ? '' : 's'}, <AnimatedPrice value={subtotal} /></span>
-          <strong>View cart</strong>
+          <span className="mobile-cart-bar-label"><ShoppingBag size={19} strokeWidth={1.75} aria-hidden="true" />View cart</span>
+          <span>{count} item{count === 1 ? '' : 's'} · <AnimatedPrice value={subtotal} /></span>
         </motion.button>
       )}
     </AnimatePresence>
@@ -154,8 +180,8 @@ function Footer() {
           </div>
           <div className="footer-col">
             <h2>Orders</h2>
-            <p>{BAKERY.hours}</p>
-            <p>Call or WhatsApp <a className="draw" href={`tel:${BAKERY.phone.replace(/\s/g, '')}`}>{BAKERY.phone}</a></p>
+            <p className="footer-line"><Clock size={18} strokeWidth={1.75} aria-hidden="true" />{BAKERY.hours}</p>
+            <p className="footer-line"><Phone size={18} strokeWidth={1.75} aria-hidden="true" /><span>Call or WhatsApp <a className="draw" href={tel}>{BAKERY.phone}</a></span></p>
           </div>
           <nav className="footer-col" aria-label="Footer">
             <h2>Shop</h2>
@@ -165,10 +191,10 @@ function Footer() {
           </nav>
         </div>
         <div className="footer-name">
-          <strong>{BAKERY.name}</strong>
+          <strong><BrandMark size={56} />{BAKERY.name}</strong>
           {BAKERY.cityLocal && <span lang="kn">{BAKERY.cityLocal}</span>}
         </div>
-        <p className="footer-legal">© {year} {BAKERY.name} {BAKERY.tagline}.</p>
+        <p className="footer-legal">© {year} {BAKERY.name}, {BAKERY.tagline.charAt(0).toLowerCase() + BAKERY.tagline.slice(1)}.</p>
       </div>
     </footer>
   )

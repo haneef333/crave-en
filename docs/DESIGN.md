@@ -2,35 +2,47 @@
 
 This page explains why the shop looks and moves the way it does.
 
-## The idea: a bakery signboard
+## The idea: plaster and rose
 
-Neighbourhood bakeries in Karnataka put up painted signboards: heavy slab lettering in green, yellow and red that you can read from across the road. Crave En uses the same confidence in a quiet, modern shop. The photographs of the bakes carry the colour. The interface around them stays plain.
+Crave En sells cakes for celebrations: pink bento cakes, blush cupcakes, chocolate brownies. The design takes its colours from them. A soft plaster ground, chocolate-brown text and one deep rose for the main action. The photographs of the bakes carry the colour; the interface around them stays quiet, about 95% neutral.
+
+The redesign followed two references: the [taste-skill](https://github.com/Leonxlnx/taste-skill) rules for a local bakery (photographs lead, square photos, flat colour, one button style, hover you can see, no effects), and [Vercel's Web Interface Guidelines](https://github.com/vercel-labs/web-interface-guidelines) (tap targets, focus rings, input sizes, contrast, motion).
 
 ## Colour
 
+The palette is taste-skill's "Plaster and rose", one of the sets it pairs with bakeries.
+
 | Token | Hex | Where it's used |
 | --- | --- | --- |
-| `--paper` | `#F5F6F1` | Page ground: a cool flour white, so the bakes look warm against it |
-| `--counter` | `#E8EAE1` | One step off the ground, like a steel counter: panels, summary, image wells |
-| `--ink` | `#132A1D` | All text: a very dark leaf green instead of black |
-| `--muted` | `#56635A` | Secondary text (5.9:1 on paper) |
-| `--leaf` | `#1E5134` | The one dark band (footer), success states |
-| `--turmeric` | `#F2B21B` | The main button, the cake section, the cart count |
-| `--kumkum` | `#B42F27` | Errors and warnings only |
+| `--bg` | `#F6F0EB` | Page ground: soft plaster |
+| `--surface` | `#EBE0D9` | Panels, the cake section, the footer, photo frames |
+| `--card` | `#FFFAF7` | Inputs and option buttons, tinted toward the ground |
+| `--ink` | `#2C2325` | All text, lines and icons: chocolate brown, 13.5:1 on the ground |
+| `--muted` | `#6A5D5E` | Labels and meta, 5.6:1 on the ground |
+| `--accent` | `#9A3C4C` | Deep rose: the main button, links, focus rings, the mark. White on it is 6.7:1 |
+| `--danger` / `--success` | `#B42318` / `#2F6B3F` | Errors and confirmations only |
 
-Turmeric is used in one big place, the celebration-cake section. Everywhere else it's only the main button.
+Rose appears once per view as a filled button. Everything else is ink on plaster.
 
 ## Type
 
-- **Besley** (variable, 400 to 900) for headings, at 700 to 800 weight. It's a Clarendon-style slab serif, the letterform of painted shop signs.
-- **Anek Kannada** (variable) for everything else. It was designed in India by Ek Type and covers both English and Kannada, so the shop can use Kannada text without a second font.
-- Large headings get negative tracking. Body text is 17px with 1.55 line height. Prices use tabular figures so they don't jump while they count.
+- **Newsreader** (variable, with optical sizes) for headings, product names and the wordmark, at 400 to 500. Size and tight tracking carry the headings, never bold.
+- **Hanken Grotesk** (variable) for text, 400 and 500.
+- **Anek Kannada** only for the town's Kannada name in the footer; the browser downloads it for those letters alone.
+- Body text 16.5px, line height 1.6. Prices use tabular figures. Nothing under 13px.
+
+## Icons
+
+[Lucide](https://lucide.dev) line icons throughout, one set at a 1.75 stroke: the cart bag, menu, search, close, the stepper's minus and plus, pickup and delivery, phone, hours, the order tracker's ticks. Every icon-only button has a spoken label. Items without a photo show a Lucide icon for their kind (a cake slice, a cookie, a cupcake) on the panel colour instead of a drawing.
+
+The mark next to the name is four rose petals round a plaster centre, drawn for Crave En. It is also the favicon and app icon.
 
 ## Layout
 
-- Square corners everywhere, as on a signboard. Photographs are never rounded, filtered or covered with text.
-- One button style, a solid block. Primary: turmeric with ink text. Secondary: an ink outline.
-- Home page: hero (headline and photo), today's bakes, celebration cakes (turmeric band), how we bake (scroll story), pickup and delivery, then the footer.
+- Square photographs and panels, 2px corners on buttons and fields.
+- One button style: rose fill for the main action, a hairline outline for everything else.
+- Home page: hero (headline and photo), from the counter, cakes (on the panel colour, with the price list), how your order is made (scroll story), pickup and delivery (the address set large), footer.
+- Menu: a section per category, the name on the left and its bakes on the right, like a menu board.
 
 ## Motion
 
@@ -47,8 +59,8 @@ Motion answers what the customer does, so it has to have a reason:
 | Order tracking | The progress line fills when the baker updates the order (live) | Status changes without a refresh |
 
 Rules from the design-engineering references used here:
-- Custom curves: `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)` for things appearing, `--ease-drawer: cubic-bezier(0.32, 0.72, 0, 1)` for the cart drawer and sheets.
-- Buttons press to `scale(0.97)`. Hover effects only on devices with a mouse.
+- One UI curve, `--ease: cubic-bezier(0.2, 0.8, 0.2, 1)`, and `--ease-drawer: cubic-bezier(0.32, 0.72, 0, 1)` for the cart drawer and sheets.
+- Buttons step up 1px on hover and press 1px down at `scale(0.985)`. Cards lift 2px and their photo zooms 1.03 inside its frame. Hover effects only on devices with a mouse.
 - UI animations stay under 300 ms. Drawers and sheets get up to 500 ms.
 - Only `transform` and `opacity` animate.
 - Under "reduce motion", movement is removed and only fades remain. Nothing stays hidden.

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { ArrowLeft } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import confetti from 'canvas-confetti'
@@ -14,7 +15,7 @@ import { celebrationLabel, variantLabel } from '../pricing'
 import { assetUrl } from '../utils'
 import { formatDate, formatDateTime, formatPrice } from '../utils'
 
-const BRAND_COLOURS = ['#f2b21b', '#1e5134', '#b42f27', '#132a1d', '#fcefc7']
+const BRAND_COLOURS = ['#9a3c4c', '#2c2325', '#d9a3ac', '#ebe0d9', '#c9707e']
 
 function fireConfetti() {
   const base = { particleCount: 70, spread: 70, startVelocity: 48, colors: BRAND_COLOURS, disableForReducedMotion: true, scalar: 1.1 }
@@ -131,7 +132,7 @@ export default function OrderDetail() {
 
   return (
     <div className="container page narrow">
-      <Link to="/orders" className="text-link back-link">My orders</Link>
+      <Link to="/orders" className="text-link back-link arrow-back"><ArrowLeft size={17} strokeWidth={2} aria-hidden="true" />My orders</Link>
       <div className="order-head">
         <h1>Your order</h1>
         <StatusPill order={order} />

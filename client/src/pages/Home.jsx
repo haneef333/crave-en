@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, useMotionValueEvent, useReducedMotion, useScroll } from 'motion/react'
+import { ArrowRight, CalendarClock, Clock, MapPin, Phone, Store, Truck } from 'lucide-react'
 import { getProducts } from '../api/client'
 import { BAKERY } from '../config'
 import { PHOTOS, PHOTO_ALT } from '../photos'
@@ -72,7 +73,10 @@ function Hero({ onDesignCake }) {
             Cakes, dream cakes, brownies, cookies and cupcakes, baked for your order in our home kitchen.
           </motion.p>
           <motion.div className="hero-actions" {...support(0.3, 8)}>
-            <Link to="/menu" className="btn btn-primary btn-large">Order now</Link>
+            <Link to="/menu" className="btn btn-primary btn-large">
+              See the menu
+              <ArrowRight className="btn-arrow" size={18} strokeWidth={2} aria-hidden="true" />
+            </Link>
             <button type="button" className="btn btn-large" onClick={onDesignCake}>Design a cake</button>
           </motion.div>
         </div>
@@ -305,32 +309,37 @@ function Visit({ meta }) {
     <section className="container section" id="visit" aria-labelledby="visit-title">
       <h2 id="visit-title">Pickup and delivery</h2>
       <a className="visit-place" href={mapUrl} target="_blank" rel="noreferrer">
+        <MapPin className="visit-place-pin" size={40} strokeWidth={1.25} aria-hidden="true" />
         <span>{BAKERY.landmark}</span>
       </a>
       <div className="visit-grid">
         <div className="visit-panel">
           <div className="visit-cols">
-            <div>
+            <div className="visit-item">
+              <Store className="visit-icon" size={22} strokeWidth={1.5} aria-hidden="true" />
               <h3>Pickup</h3>
               <p>{BAKERY.pickupAddress}. Free.</p>
             </div>
-            <div>
+            <div className="visit-item">
+              <Truck className="visit-icon" size={22} strokeWidth={1.5} aria-hidden="true" />
               <h3>Delivery</h3>
               <p>Anywhere in {TOWN}{meta ? ` for ${formatPrice(meta.deliveryFee)}` : ''}.</p>
             </div>
-            <div>
+            <div className="visit-item">
+              <CalendarClock className="visit-icon" size={22} strokeWidth={1.5} aria-hidden="true" />
               <h3>Time slots</h3>
               <ul className="visit-slots">
                 {(meta?.slots?.later || []).map(s => <li key={s.id}>{s.label}</li>)}
               </ul>
             </div>
-            <div>
+            <div className="visit-item">
+              <Clock className="visit-icon" size={22} strokeWidth={1.5} aria-hidden="true" />
               <h3>Orders</h3>
               <p>{BAKERY.hours}</p>
             </div>
           </div>
           <div className="visit-actions">
-            <a className="btn" href={`tel:${phone}`}>Call {BAKERY.phone}</a>
+            <a className="btn" href={`tel:${phone}`}><Phone size={18} strokeWidth={1.75} aria-hidden="true" />Call {BAKERY.phone}</a>
           </div>
         </div>
         <Photo className="visit-photo" src={PHOTOS.visit} alt={PHOTO_ALT.visit} fallback={art('Cakes')} />
@@ -369,7 +378,7 @@ export default function Home() {
           <h2 id="counter-title">From the counter</h2>
           <div className="section-head-side">
             <p>Most bakes are ready the same day.</p>
-            <Link to="/menu" className="text-link">Full menu</Link>
+            <Link to="/menu" className="text-link arrow-link">Full menu<ArrowRight size={17} strokeWidth={2} aria-hidden="true" /></Link>
           </div>
         </div>
         {error && <p className="notice notice-bad">The menu could not be loaded. Refresh the page to try again.</p>}

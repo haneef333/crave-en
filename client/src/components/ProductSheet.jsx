@@ -3,6 +3,7 @@
 // The picture morphs from the card into the sheet (shared layoutId).
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useDragControls } from 'motion/react'
+import { X } from 'lucide-react'
 import ProductArt, { productPhoto } from './ProductArt'
 import ProductInfo from './ProductInfo'
 import CakeMessage from './CakeMessage'
@@ -52,7 +53,7 @@ function Sheet({ product, initialOptions, onClose }) {
         onDragEnd={(_, info) => { if (info.offset.y > 120 || info.velocity.y > 600) onClose() }}
       >
         <div className="sheet-handle" onPointerDown={e => dragControls.start(e)} aria-hidden="true"><span /></div>
-        <button ref={closeRef} type="button" className="sheet-close" onClick={onClose} aria-label="Close">×</button>
+        <button ref={closeRef} type="button" className="sheet-close" onClick={onClose} aria-label="Close"><X size={22} strokeWidth={1.75} aria-hidden="true" /></button>
         <div className="sheet-art-wrap">
           <ProductArt product={product} layoutId={`art-${product._id}`} artRef={artRef} className="sheet-art" radius={0} eager />
           {product.customizable && <CakeMessage text={options.message} candles={options.candles} photo={Boolean(productPhoto(product))} />}

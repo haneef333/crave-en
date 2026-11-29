@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
+import { Search, X } from 'lucide-react'
 import { errorMessage, getProducts } from '../api/client'
 import ProductCard from '../components/ProductCard'
 import ProductSheet from '../components/ProductSheet'
@@ -63,14 +64,24 @@ export default function Menu() {
     <div className="container page">
       <div className="page-head">
         <h1>Menu</h1>
-        <input
-          type="search"
-          className="input search-input"
-          placeholder="Search cakes, brownies, cookies…"
-          value={query}
-          onChange={e => setQuery(e.target.value)}
-          aria-label="Search the menu"
-        />
+        <div className="search">
+          <Search className="search-icon" size={19} strokeWidth={1.75} aria-hidden="true" />
+          <input
+            type="search"
+            className="input search-input"
+            placeholder="Search cakes, brownies, cookies…"
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            aria-label="Search the menu"
+            autoComplete="off"
+            enterKeyHint="search"
+          />
+          {query && (
+            <button type="button" className="search-clear" onClick={() => setQuery('')} aria-label="Clear search">
+              <X size={18} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="chips" role="tablist" aria-label="Categories">

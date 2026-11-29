@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { ArrowLeft } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { errorMessage, getProduct } from '../api/client'
@@ -45,7 +46,8 @@ export default function ProductDetail() {
 
   return (
     <div className="container page">
-      <Link to={`/menu?category=${encodeURIComponent(product.category)}`} className="text-link back-link">
+      <Link to={`/menu?category=${encodeURIComponent(product.category)}`} className="text-link back-link arrow-back">
+        <ArrowLeft size={17} strokeWidth={2} aria-hidden="true" />
         {product.category}
       </Link>
       <div className="product-detail">

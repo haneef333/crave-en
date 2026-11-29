@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
+import { ArrowRight, ShoppingBag, X } from 'lucide-react'
 import CartLines from './CartLines'
 import { AnimatedPrice } from './Motion'
 import { useCart } from '../context/CartContext'
@@ -46,11 +47,12 @@ function Drawer() {
       >
         <div className="drawer-head">
           <h2>Your cart</h2>
-          <button ref={closeRef} type="button" className="sheet-close static" onClick={closeCart} aria-label="Close cart">×</button>
+          <button ref={closeRef} type="button" className="sheet-close static" onClick={closeCart} aria-label="Close cart"><X size={22} strokeWidth={1.75} aria-hidden="true" /></button>
         </div>
 
         {lines.length === 0 ? (
           <motion.div className="drawer-empty" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+            <ShoppingBag className="empty-icon" size={40} strokeWidth={1.25} aria-hidden="true" />
             <p>Your cart is empty. Add a few bakes and they’ll show up here.</p>
             <Link to="/menu" className="btn btn-primary" onClick={closeCart}>Browse the menu</Link>
           </motion.div>
@@ -73,6 +75,7 @@ function Drawer() {
                 onClick={() => { closeCart(); navigate('/checkout') }}
               >
                 Continue to checkout
+                <ArrowRight className="btn-arrow" size={18} strokeWidth={2} aria-hidden="true" />
               </button>
             </div>
           </>

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
+import { Trash2 } from 'lucide-react'
 import ProductArt from './ProductArt'
 import QuantityStepper from './QuantityStepper'
 import { AnimatedPrice } from './Motion'
@@ -41,7 +42,9 @@ export default function CartLines({ compact = false, onNavigate }) {
               </div>
               <div className="cart-line-actions">
                 <QuantityStepper value={line.quantity} onChange={q => setQuantity(line.lineId, q)} min={1} label={line.name} small />
-                <button type="button" className="link-button" onClick={() => remove(line.lineId)}>Remove</button>
+                <button type="button" className="icon-button" onClick={() => remove(line.lineId)} aria-label={`Remove ${line.name}`}>
+                  <Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />
+                </button>
               </div>
               <span className="cart-line-total">
                 <AnimatedPrice value={line.price * line.quantity} />

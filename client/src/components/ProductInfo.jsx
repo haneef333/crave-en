@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'motion/react'
+import { Clock } from 'lucide-react'
 import QuantityStepper from './QuantityStepper'
 import ProductOptions from './ProductOptions'
 import ProductReviews from './ProductReviews'
@@ -74,7 +75,7 @@ export default function ProductInfo({ product, artRef, headingLevel = 'h1', onAd
       {product.description && <motion.p variants={item} className="product-description">{product.description}</motion.p>}
 
       <motion.ul variants={item} className="facts">
-        <li>{noticeLabel(product.minNoticeDays)}</li>
+        <li><Clock size={15} strokeWidth={1.75} aria-hidden="true" />{noticeLabel(product.minNoticeDays)}</li>
         {product.tags?.map(t => <li key={t}>{t}</li>)}
       </motion.ul>
 
