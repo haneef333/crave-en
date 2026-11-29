@@ -1,174 +1,139 @@
-// npm run seed
-// Creates the owner (admin) account and a starter menu. Safe to run again:
-// existing products (matched by name) and the admin account are left alone.
+// npm run seed        owner account, the menu and the FIRST10 coupon
+// npm run seed:menu   only the menu (use this on a database that already has an owner)
+//
+// Safe to run again: menu items that already exist (matched by name) are left
+// alone, so prices changed on the Manage menu page are kept.
 import mongoose from 'mongoose'
 import { connectDB } from './config/db.js'
 import Coupon from './models/Coupon.js'
 import Product from './models/Product.js'
+import Review from './models/Review.js'
 import User from './models/User.js'
 
+const menuOnly = process.argv.includes('--menu-only')
+
+// Same flavours on both cake sizes; each size has its own price list.
 // recipeName must match a product_name in the inventory app's recipes table.
 const MENU = [
   {
-    name: 'Fudgy Chocolate Brownie',
+    name: 'Bento Cake',
+    recipeName: 'Bento Cake',
+    category: 'Cakes',
+    price: 250,
+    unitLabel: 'bento box',
+    description: 'A mini cake packed in its own little box, made for small celebrations. Pick a flavour and tell us what to write on top.',
+    minNoticeDays: 1,
+    tags: ['Personalised'],
+    flavours: [
+      { label: 'Vanilla', extra: 0 },
+      { label: 'Chocolate', extra: 50 },
+      { label: 'Truffle', extra: 100 },
+      { label: 'Red velvet', extra: 100 },
+      { label: 'Nutella', extra: 150 },
+      { label: 'Nutella with hazelnuts', extra: 200 },
+      { label: 'Ferrero Rocher', extra: 300 },
+    ],
+    customizable: true,
+  },
+  {
+    name: 'Celebration Cake',
+    recipeName: 'Cake',
+    category: 'Cakes',
+    price: 900,
+    unitLabel: '1 kg',
+    description: 'A full 1 kg cake for birthdays, anniversaries and parties. Pick a flavour, add a message and candles, or upload a design you like. Red velvet comes with a cream cheese topping.',
+    minNoticeDays: 1,
+    tags: ['Personalised'],
+    flavours: [
+      { label: 'Vanilla', extra: 0 },
+      { label: 'Chocolate', extra: 100 },
+      { label: 'Truffle', extra: 500 },
+      { label: 'Red velvet', extra: 450 },
+      { label: 'Nutella', extra: 650 },
+      { label: 'Nutella with hazelnuts', extra: 950 },
+      { label: 'Ferrero Rocher', extra: 1350 },
+    ],
+    customizable: true,
+  },
+  // PRICE TO CONFIRM: dream cake, brownies, cookies and cupcakes use placeholder prices
+  {
+    name: 'Dream Cake',
+    recipeName: 'Dream Cake',
+    category: 'Cakes',
+    price: 450,
+    unitLabel: 'per tin',
+    description: 'Layers of soft sponge and cream under a chocolate top, packed in a tin. Eat it with a spoon.',
+    isFeatured: true,
+    flavours: [
+      { label: 'Chocolate', extra: 0 },
+      { label: 'Nutella hazelnut', extra: 0 },
+      { label: 'Ferrero Rocher', extra: 0 },
+    ],
+  },
+  {
+    name: 'Brownies',
     recipeName: 'Brownie',
     category: 'Brownies',
     price: 80,
     unitLabel: 'per piece',
-    description: 'Dense, gooey centre with a crackly top. Made with real cocoa and plenty of butter.',
-    tags: ['Bestseller'],
+    description: 'Rich chocolate brownies in three flavours: classic, walnut and Nutella.',
     isFeatured: true,
+    flavours: [
+      { label: 'Classic', extra: 0 },
+      { label: 'Walnut', extra: 0 },
+      { label: 'Nutella', extra: 0 },
+    ],
   },
   {
-    name: 'Chocolate Fudge Squares',
-    recipeName: 'Fudge',
-    category: 'Brownies',
-    price: 220,
-    unitLabel: 'box of 8',
-    description: 'Soft milk-and-cocoa fudge, cut into bite-sized squares. A good gift box.',
-    tags: ['Eggless'],
-  },
-  {
-    name: 'Choco Chip Cookies',
+    name: 'Cookies',
     recipeName: 'Cookies',
     category: 'Cookies',
-    price: 180,
-    unitLabel: 'box of 6',
-    description: 'Crisp edges, chewy middles and a generous handful of chocolate chips in every cookie.',
-    tags: ['Bestseller'],
+    price: 70,
+    unitLabel: 'per piece',
+    description: 'Five flavours, from classic chocolate chip to Lotus Biscoff lava.',
     isFeatured: true,
-    egglessExtra: 30,
-  },
-  {
-    name: 'Vanilla Celebration Cake',
-    recipeName: 'Cake',
-    category: 'Cakes',
-    price: 480,
-    unitLabel: 'from 0.5 kg',
-    description: 'Light sponge layered with buttercream, made for birthdays and anniversaries. Pick a size and flavour, and tell us what to write on top.',
-    minNoticeDays: 1,
-    tags: ['Personalised'],
-    isFeatured: true,
-    // The base recipe is for 1 kg, so 0.5 kg uses half of it
-    sizes: [
-      { label: '0.5 kg', price: 480, recipeScale: 0.5 },
-      { label: '1 kg', price: 850, recipeScale: 1 },
-      { label: '1.5 kg', price: 1250, recipeScale: 1.5 },
-      { label: '2 kg', price: 1650, recipeScale: 2 },
-    ],
     flavours: [
-      { label: 'Vanilla', extra: 0 },
-      { label: 'Chocolate', extra: 50 },
-      { label: 'Butterscotch', extra: 60 },
-      { label: 'Pineapple', extra: 40 },
-      { label: 'Red velvet', extra: 120 },
+      { label: 'Chocolate chip', extra: 0 },
+      { label: 'New York style', extra: 0 },
+      { label: 'Lotus Biscoff lava', extra: 0 },
+      { label: 'Red velvet cheesecake', extra: 0 },
+      { label: 'Triple chocolate Nutella', extra: 0 },
     ],
-    egglessExtra: 60,
-    customizable: true,
   },
   {
-    name: 'Victoria Sponge',
-    recipeName: 'Victorian Sponge',
-    category: 'Cakes',
-    price: 650,
-    unitLabel: 'from 750 g',
-    description: 'Two buttery sponges sandwiched with fruit jam and a cream cheese layer. Lovely for anniversaries and tea parties.',
-    minNoticeDays: 1,
-    isFeatured: true,
-    sizes: [
-      { label: '750 g', price: 650, recipeScale: 1 },
-      { label: '1.5 kg', price: 1200, recipeScale: 2 },
-    ],
-    egglessExtra: 50,
-    customizable: true,
-  },
-  {
-    name: 'Almond Bakewell Tart',
-    recipeName: 'Bakewell',
-    category: 'Pastries',
-    price: 120,
-    unitLabel: 'per slice',
-    description: 'Shortcrust pastry, a layer of fruit filling and a soft almond frangipane on top.',
-  },
-  {
-    name: 'Flaky Butter Pastry',
-    recipeName: 'Pastry',
-    category: 'Pastries',
-    price: 90,
-    unitLabel: 'per piece',
-    description: 'Golden, layered and light. Best eaten warm on the day.',
-  },
-  {
-    name: 'Medialuna',
-    recipeName: 'Medialuna',
-    category: 'Pastries',
-    price: 70,
-    unitLabel: 'per piece',
-    description: 'A sweet Argentine-style croissant, brushed with syrup straight out of the oven.',
-  },
-  {
-    name: 'Vanilla Muffin',
-    recipeName: 'Muffin',
-    category: 'Muffins & Scones',
-    price: 70,
-    unitLabel: 'per piece',
-    description: 'Tall, soft and not too sweet. Great with tea.',
-  },
-  {
-    name: 'Butter Scone',
-    recipeName: 'Scone',
-    category: 'Muffins & Scones',
+    name: 'Cupcakes',
+    recipeName: 'Cupcakes',
+    category: 'Cupcakes',
     price: 60,
     unitLabel: 'per piece',
-    description: 'Crumbly, buttery scones. Ask for jam on the side in your notes.',
-  },
-  {
-    name: 'Soft Milk Bread',
-    recipeName: 'Bread',
-    category: 'Breads',
-    price: 70,
-    unitLabel: '400 g loaf',
-    description: 'Everyday sandwich loaf with a soft crumb and a thin golden crust.',
-  },
-  {
-    name: 'Farmhouse Loaf',
-    recipeName: 'Farm House',
-    category: 'Breads',
-    price: 120,
-    unitLabel: '500 g loaf',
-    description: 'A hearty, rustic white loaf with a crackly top.',
-  },
-  {
-    name: 'Classic Baguette',
-    recipeName: 'Baguette',
-    category: 'Breads',
-    price: 90,
-    unitLabel: 'per piece',
-    description: 'Long, crusty and airy inside. Baked fresh on the morning of your order.',
-  },
-  {
-    name: 'Bread Pudding',
-    recipeName: 'Bread Pudding',
-    category: 'Cakes',
-    price: 150,
-    unitLabel: 'per bowl',
-    description: 'Warm custard bread pudding with a hint of cinnamon.',
+    description: 'Soft cupcakes topped with frosting. Want a flavour that isn’t listed? Ask in your order notes.',
+    isFeatured: true,
+    flavours: [
+      { label: 'Classic vanilla', extra: 0 },
+      { label: 'Chocolate', extra: 0 },
+      { label: 'Chocolate mocha', extra: 0 },
+      { label: 'Red velvet', extra: 0 },
+      { label: 'Pineapple', extra: 0 },
+    ],
   },
 ]
 
-async function seed() {
-  await connectDB()
+// Sample items from the first version of the menu. They are removed so an
+// older database ends up with the real menu. Past orders keep their own copy
+// of each item's name and price, so they still show correctly.
+const RETIRED = [
+  'Fudgy Chocolate Brownie', 'Chocolate Fudge Squares', 'Choco Chip Cookies',
+  'Vanilla Celebration Cake', 'Victoria Sponge', 'Almond Bakewell Tart',
+  'Flaky Butter Pastry', 'Medialuna', 'Vanilla Muffin', 'Butter Scone',
+  'Soft Milk Bread', 'Farmhouse Loaf', 'Classic Baguette', 'Bread Pudding',
+]
 
+async function seedOwner() {
   const email = (process.env.ADMIN_EMAIL || 'owner@bakery.local').toLowerCase()
   const password = process.env.ADMIN_PASSWORD || 'change-this-password'
-  let admin = await User.findOne({ email })
+  const admin = await User.findOne({ email })
   if (!admin) {
-    admin = await User.create({
-      name: process.env.ADMIN_NAME || 'Bakery Owner',
-      email,
-      password,
-      role: 'admin',
-    })
+    await User.create({ name: process.env.ADMIN_NAME || 'Bakery Owner', email, password, role: 'admin' })
     console.log(`[seed] created owner account ${email} (password from ADMIN_PASSWORD)`)
   } else if (admin.role !== 'admin') {
     admin.role = 'admin'
@@ -177,27 +142,28 @@ async function seed() {
   } else {
     console.log(`[seed] owner account ${email} already exists`)
   }
+}
+
+async function seedMenu() {
+  const retired = await Product.find({ name: { $in: RETIRED } }).select('_id')
+  if (retired.length) {
+    const ids = retired.map(p => p._id)
+    await Review.deleteMany({ product: { $in: ids } })
+    await Product.deleteMany({ _id: { $in: ids } })
+    console.log(`[seed] removed ${retired.length} old sample item(s)`)
+  }
 
   let created = 0
-  let upgraded = 0
   for (const item of MENU) {
-    const exists = await Product.findOne({ name: item.name })
-    if (!exists) {
+    if (!(await Product.exists({ name: item.name }))) {
       await Product.create(item)
       created++
-    } else if (!exists.hasOptions && (item.sizes || item.flavours || item.egglessExtra !== undefined || item.customizable)) {
-      // Menus seeded before cake options existed get the new options added
-      exists.set({
-        sizes: item.sizes || [], flavours: item.flavours || [], egglessExtra: item.egglessExtra ?? null,
-        customizable: Boolean(item.customizable), price: item.price, unitLabel: item.unitLabel,
-        description: item.description, tags: item.tags || exists.tags,
-      })
-      await exists.save()
-      upgraded++
     }
   }
-  console.log(`[seed] added ${created} menu item(s), added cake options to ${upgraded}, ${MENU.length - created - upgraded} unchanged`)
+  console.log(`[seed] added ${created} menu item(s), ${MENU.length - created} already there`)
+}
 
+async function seedCoupon() {
   if (!(await Coupon.findOne({ code: 'FIRST10' }))) {
     await Coupon.create({
       code: 'FIRST10', description: '10% off your first order (up to ₹100)', type: 'percent',
@@ -205,7 +171,13 @@ async function seed() {
     })
     console.log('[seed] created coupon FIRST10')
   }
+}
 
+async function seed() {
+  await connectDB()
+  if (!menuOnly) await seedOwner()
+  await seedMenu()
+  await seedCoupon()
   await mongoose.disconnect()
 }
 

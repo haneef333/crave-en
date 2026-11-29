@@ -1,6 +1,6 @@
 import mongoose from 'mongoose'
 
-export const CATEGORIES = ['Cakes', 'Brownies', 'Cookies', 'Breads', 'Pastries', 'Muffins & Scones']
+export const CATEGORIES = ['Cakes', 'Brownies', 'Cookies', 'Cupcakes']
 
 function slugify(text) {
   return text

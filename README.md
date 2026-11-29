@@ -44,8 +44,9 @@ It works together with the [Smart Inventory System](https://github.com/haneef333
 
 **Ordering**
 - Menu with categories, search, quick-view sheets and star ratings
-- **Celebration cakes:** sizes (0.5 / 1 / 1.5 / 2 kg), flavours, eggless, occasion (birthday, anniversary…), message on the cake with a live preview on the picture, candles, and a reference photo upload
-- Cart that keeps each combination separate (a 1 kg chocolate and a 2 kg vanilla cake are two lines)
+- **The bakery's real menu:** bento cakes and 1 kg celebration cakes in seven flavours, each size with its own price list, plus dream cakes, brownies, cookies and cupcakes with their flavours as options
+- **Celebration cakes:** flavour, occasion (birthday, anniversary…), message on the cake with a live preview on the picture, candles, and a reference photo upload. Sizes and eggless pricing are supported too, for items that need them
+- Cart that keeps each combination separate (a chocolate bento and a Ferrero Rocher bento are two lines)
 - Checkout with pickup or delivery, needed-by date (respects each item's notice period), **time slots** (slots closing within 2 hours can't be booked), notes, and cash or UPI on collection
 - **Coupons** like `FIRST10` (first order only, percentage with a cap, minimum order, usage limits), all checked on the server
 - **"Order again"** puts a past order back in the cart at today's prices
@@ -108,7 +109,7 @@ npm run dev                           # http://localhost:5173
 cd server
 copy .env.example .env                # first time only; set ADMIN_PASSWORD
 npm install
-npm run seed                          # owner account, menu with cake options, FIRST10 coupon
+npm run seed                          # owner account, the menu, FIRST10 coupon
 npm run dev                           # http://localhost:5000
 ```
 
@@ -125,14 +126,14 @@ npm run dev                           # http://localhost:5174
 ### Try it
 
 1. On **localhost:5173**, open **Online orders** and click **Turn on sound alerts**.
-2. On **localhost:5174**, click **Design your cake**, pick 1 kg chocolate, type a message, add candles and place the order with code `FIRST10`. The owner tab dings straight away.
+2. On **localhost:5174**, choose **1 kg** in the cake section, click **Design your cake**, pick chocolate, type a message, add candles and place the order with code `FIRST10`. The owner tab dings straight away.
 3. Accept it in the owner app. The customer page flips to **Confirmed** instantly, with confetti, and the cake's ingredients come out of stock.
 
 ## Tests
 
 ```powershell
 cd server
-npm test                              # 39 API tests; uses a separate bakery_test database
+npm test                              # 40 API tests; uses a separate bakery_test database
 ```
 
 With all four servers running, `python scripts/e2e_flow.py` runs 60 end-to-end checks across both apps (add `OWNER_PASSWORD=...` if the inventory app has a login). It changes stock levels, so use local data only.
@@ -170,6 +171,7 @@ Everything runs on free plans: **MongoDB Atlas** for the database and **Render**
    $env:MONGO_URI="<your Atlas string>"; $env:ADMIN_EMAIL="<owner email>"; $env:ADMIN_PASSWORD="<a strong password>"
    npm run seed
    ```
+   To update the menu later without touching accounts, run `npm run seed:menu` with only `MONGO_URI` set. It removes the old sample items, adds any new ones, and leaves items you've edited on the Manage menu page alone.
 4. **Inventory backend (already on Render):** in its *Environment*, add `INTEGRATION_SECRET` (same value as above), `STOREFRONT_API_URL=https://crave-en-api.onrender.com` and `OWNER_PASSWORD`, then redeploy. Point the owner website's `VITE_API_URL` at the inventory backend as before.
 
 What to expect on free plans:

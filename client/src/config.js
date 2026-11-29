@@ -3,7 +3,7 @@ export const BAKERY = {
   name: 'Crave En',
   tagline: 'Home bakery in Hosapete',
   intro:
-    'Brownies, cookies, cakes and breads, baked in small batches in our home kitchen. Order a day ahead for cakes; most other bakes can be ready the same day.',
+    'Cakes, dream cakes, brownies, cookies and cupcakes, baked in small batches in our home kitchen. Order a day ahead for cakes; most other bakes can be ready the same day.',
   city: 'Hosapete, Karnataka',
   cityLocal: 'ಹೊಸಪೇಟೆ', // Hosapete in Kannada, shown in the footer
   landmark: 'Basaveshwara Circle, Hosapete', // set large on the home page, linked to the map

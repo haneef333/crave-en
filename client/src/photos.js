@@ -32,8 +32,10 @@ export const PHOTO_ALT = {
 // Photos for menu items, by product slug. A photo the owner uploads in
 // "Manage menu" always wins; items without either show their drawing.
 export const PRODUCT_PHOTOS = {
-  'fudgy-chocolate-brownie': '/photos/menu/fudgy-chocolate-brownie.webp',
-  'chocolate-fudge-squares': '/photos/menu/chocolate-fudge-squares.webp',
-  'choco-chip-cookies': '/photos/menu/choco-chip-cookies.webp',
-  'vanilla-celebration-cake': '/photos/menu/vanilla-celebration-cake.webp',
+  'bento-cake': '/photos/menu/bento-cake.webp',
+  'celebration-cake': '/photos/menu/celebration-cake.webp',
+  'dream-cake': '/photos/menu/dream-cake.webp',
+  brownies: '/photos/menu/brownies.webp',
+  cookies: '/photos/menu/cookies.webp',
+  cupcakes: '/photos/menu/cupcakes.webp',
 }

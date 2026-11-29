@@ -27,12 +27,17 @@ export default function Menu() {
   const visible = useMemo(() => {
     if (!products) return null
     const q = query.trim().toLowerCase()
-    return products.filter(p => {
-      if (category && p.category !== category) return false
-      if (!q) return true
-      return [p.name, p.description, ...(p.tags || [])].some(t => t?.toLowerCase().includes(q))
-    })
-  }, [products, category, query])
+    // Categories in the bakery's order (cakes first), cheapest first within each
+    const order = meta?.categories || []
+    const rank = c => (order.includes(c) ? order.indexOf(c) : order.length)
+    return products
+      .filter(p => {
+        if (category && p.category !== category) return false
+        if (!q) return true
+        return [p.name, p.description, ...(p.tags || [])].some(t => t?.toLowerCase().includes(q))
+      })
+      .sort((a, b) => rank(a.category) - rank(b.category) || (a.fromPrice ?? a.price) - (b.fromPrice ?? b.price))
+  }, [products, category, query, meta])
 
   function chooseCategory(c) {
     const next = new URLSearchParams(params)
@@ -48,7 +53,7 @@ export default function Menu() {
         <input
           type="search"
           className="input search-input"
-          placeholder="Search brownies, cakes, bread…"
+          placeholder="Search cakes, brownies, cookies…"
           value={query}
           onChange={e => setQuery(e.target.value)}
           aria-label="Search the menu"

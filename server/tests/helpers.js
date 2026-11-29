@@ -40,10 +40,15 @@ export async function seedMenu() {
     sizes: [{ label: '0.5 kg', price: 480, recipeScale: 0.5 }, { label: '1 kg', price: 850, recipeScale: 1 }, { label: '2 kg', price: 1650, recipeScale: 2 }],
     flavours: [{ label: 'Vanilla', extra: 0 }, { label: 'Chocolate', extra: 50 }],
   })
-  const hidden = await Product.create({ name: 'Old Pie', recipeName: 'Pie', category: 'Pastries', price: 100, isAvailable: false })
+  // Flavours without sizes: each flavour adds to the base price (₹250 + ₹300 = ₹550)
+  const bento = await Product.create({
+    name: 'Bento Cake', recipeName: 'Bento Cake', category: 'Cakes', price: 250, customizable: true,
+    flavours: [{ label: 'Vanilla', extra: 0 }, { label: 'Ferrero Rocher', extra: 300 }],
+  })
+  const hidden = await Product.create({ name: 'Old Pie', recipeName: 'Pie', category: 'Cookies', price: 100, isAvailable: false })
   await Coupon.create({ code: 'FIRST10', type: 'percent', value: 10, maxDiscount: 100, minOrder: 200, firstOrderOnly: true })
   await Coupon.create({ code: 'FLAT50', type: 'flat', value: 50, perUserLimit: 2 })
-  return { brownie, cake, hidden }
+  return { brownie, cake, bento, hidden }
 }
 
 // A valid order body for tomorrow's morning slot

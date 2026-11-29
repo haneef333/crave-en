@@ -6,6 +6,7 @@ import { BAKERY } from '../config'
 import { PHOTOS, PHOTO_ALT } from '../photos'
 import Photo from '../components/Photo'
 import ProductArt, { productPhoto } from '../components/ProductArt'
+import { OptionButton } from '../components/ProductOptions'
 import ProductCard from '../components/ProductCard'
 import ProductSheet from '../components/ProductSheet'
 import QuantityStepper from '../components/QuantityStepper'
@@ -67,7 +68,7 @@ function Hero({ onDesignCake }) {
             ))}
           </h1>
           <motion.p className="hero-intro" {...support(0.22, 10)}>
-            Brownies, cookies, breads and celebration cakes, baked for your order in our home kitchen.
+            Cakes, dream cakes, brownies, cookies and cupcakes, baked for your order in our home kitchen.
           </motion.p>
           <motion.div className="hero-actions" {...support(0.3, 8)}>
             <Link to="/menu" className="btn btn-primary btn-large">Order now</Link>
@@ -92,7 +93,7 @@ function Hero({ onDesignCake }) {
             />
           ) : (
             <div className="counter-fallback" aria-hidden="true">
-              {['Cakes', 'Brownies', 'Cookies', 'Breads'].map(c => <ProductArt key={c} product={{ category: c, name: c }} eager />)}
+              {['Cakes', 'Brownies', 'Cookies', 'Cupcakes'].map(c => <ProductArt key={c} product={{ category: c, name: c }} eager />)}
             </div>
           )}
         </motion.figure>
@@ -103,10 +104,44 @@ function Hero({ onDesignCake }) {
 
 /* ---------- celebration cakes: type a message and see it on the cake ---------- */
 
-function CelebrationCakes({ cake, meta, onDesign }) {
+const capitalise = text => (text ? text[0].toUpperCase() + text.slice(1) : '')
+
+// One row per flavour, one column per cake (bento box, 1 kg…), from the menu itself
+function CakePrices({ cakes }) {
+  const flavours = [...new Set(cakes.flatMap(c => c.flavours.map(f => f.label)))]
+  return (
+    <table className="cakes-prices">
+      <caption className="sr-only">Cake prices by flavour and size</caption>
+      <thead>
+        <tr>
+          <th scope="col">Flavour</th>
+          {cakes.map(c => <th scope="col" key={c._id}>{capitalise(c.unitLabel)}</th>)}
+        </tr>
+      </thead>
+      <tbody>
+        {flavours.map(label => (
+          <tr key={label}>
+            <th scope="row">{label}</th>
+            {cakes.map(c => {
+              const f = c.flavours.find(x => x.label === label)
+              return <td key={c._id}>{f ? formatPrice(c.price + (f.extra || 0)) : '–'}</td>
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
+function CelebrationCakes({ cakes, meta, onDesign }) {
   const [message, setMessage] = useState('')
   const [candles, setCandles] = useState(0)
+  const [chosenId, setChosenId] = useState(cakes[0]._id)
+  const chosen = cakes.find(c => c._id === chosenId) || cakes[0]
   const max = meta?.messageMax || 40
+  const notice = Math.max(0, ...cakes.map(c => c.minNoticeDays || 0))
+  // Cakes priced by flavour share one table; a cake priced by size keeps its own list
+  const tableCakes = cakes.filter(c => c.flavours?.length && !c.sizes?.length)
 
   return (
     <section className="cakes" id="cakes" aria-labelledby="cakes-title">
@@ -114,13 +149,15 @@ function CelebrationCakes({ cake, meta, onDesign }) {
         <div className="cakes-head">
           <h2 id="cakes-title">Cakes for birthdays and anniversaries</h2>
           <p>
-            Choose the size and flavour, make it eggless if you like, and write a message for the top.
-            {cake.minNoticeDays > 0 && ` Order ${cake.minNoticeDays === 1 ? 'a day' : `${cake.minNoticeDays} days`} ahead.`}
+            Pick a size and flavour, then write a message for the top.
+            {notice > 0 && ` Order ${notice === 1 ? 'a day' : `${notice} days`} ahead.`}
           </p>
 
-          {cake.sizes?.length > 0 && (
+          {tableCakes.length > 0 ? (
+            <CakePrices cakes={tableCakes} />
+          ) : chosen.sizes?.length > 0 && (
             <ul className="cakes-sizes" aria-label="Sizes and prices">
-              {cake.sizes.map(s => (
+              {chosen.sizes.map(s => (
                 <li key={s.label}><span>{s.label}</span><span>{formatPrice(s.price)}</span></li>
               ))}
             </ul>
@@ -131,9 +168,9 @@ function CelebrationCakes({ cake, meta, onDesign }) {
           className="cakes-photo"
           src={PHOTOS.cakes[0]}
           alt={PHOTO_ALT.cakes[0]}
-          fallback={<ProductArt product={cake} />}
+          fallback={<ProductArt product={chosen} />}
         >
-          <CakeMessage text={message} candles={candles} photo={Boolean(PHOTOS.cakes[0] || productPhoto(cake))} />
+          <CakeMessage text={message} candles={candles} photo={Boolean(PHOTOS.cakes[0] || productPhoto(chosen))} />
         </Photo>
 
         <div className="cakes-actions">
@@ -154,14 +191,23 @@ function CelebrationCakes({ cake, meta, onDesign }) {
             </div>
           </div>
 
-          <button type="button" className="btn btn-dark btn-large" onClick={() => onDesign({ message, candles })}>
+          {cakes.length > 1 && (
+            <fieldset className="opt-group cakes-size">
+              <legend>Size</legend>
+              <div className="opt-row">
+                {cakes.map(c => (
+                  <OptionButton key={c._id} selected={c._id === chosen._id} onClick={() => setChosenId(c._id)} layoutGroup="home-cake-size">
+                    <strong>{capitalise(c.unitLabel)}</strong>
+                    <small>from {formatPrice(c.fromPrice ?? c.price)}</small>
+                  </OptionButton>
+                ))}
+              </div>
+            </fieldset>
+          )}
+
+          <button type="button" className="btn btn-dark btn-large" onClick={() => onDesign(chosen, { message, candles })}>
             Design your cake
           </button>
-          {cake.flavours?.length > 0 && (
-            <p className="muted small" style={{ marginTop: 16 }}>
-              Flavours: {cake.flavours.map(f => f.label).join(', ')}.
-            </p>
-          )}
         </div>
       </div>
     </section>
@@ -178,7 +224,7 @@ function OrderChapters({ meta }) {
   const steps = useMemo(() => [
     { title: 'You order', body: 'Pick your bakes and the day you need them. Cakes need a day’s notice.', art: 'Cookies' },
     { title: 'We confirm', body: 'The baker checks your order against what’s in the kitchen and confirms it. Your order page updates straight away.', art: 'Brownies' },
-    { title: 'We bake it', body: 'Your order is baked for you in a small batch, not taken off a shelf.', art: 'Breads' },
+    { title: 'We bake it', body: 'Your order is baked for you in a small batch, not taken off a shelf.', art: 'Cupcakes' },
     {
       title: 'Pickup or delivery',
       body: `Collect it from our kitchen, or have it delivered in your time slot${meta ? ` for ${formatPrice(meta.deliveryFee)}` : ''}. Pay by cash or UPI when you get it.`,
@@ -265,7 +311,7 @@ function Visit({ meta }) {
             <a className="btn" href={`tel:${phone}`}>Call {BAKERY.phone}</a>
           </div>
         </div>
-        <Photo className="visit-photo" src={PHOTOS.visit} alt={PHOTO_ALT.visit} fallback={art('Pastries')} />
+        <Photo className="visit-photo" src={PHOTOS.visit} alt={PHOTO_ALT.visit} fallback={art('Cakes')} />
       </div>
     </section>
   )
@@ -290,11 +336,11 @@ export default function Home() {
     const score = p => (productPhoto(p) ? 2 : 0) + (p.isFeatured ? 1 : 0)
     return [...products].sort((a, b) => score(b) - score(a)).slice(0, 4)
   }, [products])
-  const cake = products?.find(p => p.customizable && p.sizes?.length)
+  const cakes = useMemo(() => products?.filter(p => p.customizable && p.category === 'Cakes') || [], [products])
 
   return (
     <>
-      <Hero onDesignCake={() => (cake ? sheet.open(cake) : document.getElementById('cakes')?.scrollIntoView({ behavior: 'smooth' }))} />
+      <Hero onDesignCake={() => document.getElementById(cakes.length ? 'cakes' : 'counter-title')?.scrollIntoView({ behavior: 'smooth' })} />
 
       <section className="container section" aria-labelledby="counter-title">
         <div className="section-head">
@@ -315,7 +361,7 @@ export default function Home() {
         )}
       </section>
 
-      {cake && <CelebrationCakes cake={cake} meta={meta} onDesign={opts => sheet.open(cake, opts)} />}
+      {cakes.length > 0 && <CelebrationCakes cakes={cakes} meta={meta} onDesign={(cake, opts) => sheet.open(cake, opts)} />}
 
       <OrderChapters meta={meta} />
 

@@ -7,7 +7,7 @@ import { useFlyToCart } from '../context/FlyToCartContext'
 import { useToast } from '../context/ToastContext'
 import { remainingFor } from '../hooks/useBakeryData'
 import { formatPrice, noticeLabel } from '../utils'
-import { hasOptions } from '../pricing'
+import { hasOptions, priceVaries } from '../pricing'
 import { Stars } from './Stars'
 
 const isPlainClick = e => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey
@@ -55,7 +55,7 @@ export default function ProductCard({ product, availability, onOpen }) {
       </Link>
       <div className="product-card-foot">
         <span className="price">
-          {product.sizes?.length > 0 && <small className="price-from">from </small>}
+          {priceVaries(product) && <small className="price-from">from </small>}
           {formatPrice(product.fromPrice ?? product.price)}
         </span>
         {soldOut ? (

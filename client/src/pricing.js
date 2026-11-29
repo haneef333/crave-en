@@ -46,5 +46,9 @@ export function celebrationLabel(options = {}) {
   return parts.join('. ')
 }
 
+// True when the size or flavour changes the price, so the menu shows "from ₹250"
+export const priceVaries = product =>
+  (product.sizes?.length || 0) > 1 || Boolean(product.flavours?.some(f => f.extra > 0))
+
 export const hasOptions = product =>
   Boolean(product.sizes?.length || product.flavours?.length || product.egglessExtra != null || product.customizable)

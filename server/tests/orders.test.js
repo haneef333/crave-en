@@ -40,6 +40,18 @@ describe('placing orders', () => {
     expect(cake.options.message).toBe('Happy Birthday')
   })
 
+  it('prices a flavour on an item without sizes', async () => {
+    const { auth } = await makeUser()
+    const res = await api().post('/api/orders').set(auth)
+      .send(orderBody([{ productId: menu.bento._id, quantity: 2, options: { flavour: 'Ferrero Rocher', message: 'Happy 11th' } }]))
+    expect(res.status).toBe(201)
+    const [bento] = res.body.items
+    expect(bento.unitPrice).toBe(550)
+    expect(bento.lineTotal).toBe(1100)
+    expect(bento.options.flavour).toBe('Ferrero Rocher')
+    expect(bento.options.message).toBe('Happy 11th')
+  })
+
   it.each([
     [{ flavour: 'Vanilla' }, 'Choose a size'],
     [{ size: '1 kg' }, 'Choose a flavour'],

@@ -10,6 +10,8 @@ export const PLATE_COLORS = {
   Cakes: '#fcefc7',
   Brownies: '#e8eae1',
   Cookies: '#dce8de',
+  Cupcakes: '#fcefc7',
+  // Categories from the first sample menu, still shown on past orders
   Breads: '#efe9d8',
   Pastries: '#fcefc7',
   'Muffins & Scones': '#e8eae1',
@@ -191,7 +193,8 @@ function Danish() {
   )
 }
 
-// Specific drawings for the starter menu's recipes; anything else falls back to its category
+// Drawings for recipes from the first sample menu (past orders still show them);
+// anything else falls back to its category
 const ART_BY_RECIPE = {
   'Victorian Sponge': Sponge,
   Fudge: FudgeSquares,
@@ -207,6 +210,7 @@ const ART = {
   Cakes: Cake,
   Brownies: Brownie,
   Cookies: Cookie,
+  Cupcakes: Muffin,
   Breads: Bread,
   Pastries: Croissant,
   'Muffins & Scones': Muffin,

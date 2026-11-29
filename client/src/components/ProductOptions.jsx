@@ -18,7 +18,7 @@ function Segment({ legend, children }) {
   )
 }
 
-function OptionButton({ selected, onClick, children, layoutGroup }) {
+export function OptionButton({ selected, onClick, children, layoutGroup }) {
   return (
     <button type="button" className={`opt${selected ? ' is-selected' : ''}`} aria-pressed={selected} onClick={onClick}>
       {selected && <motion.span layoutId={layoutGroup} className="opt-pill" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
@@ -87,6 +87,8 @@ export default function ProductOptions({ product, options, onChange }) {
   const set = (key, value) => onChange({ ...options, [key]: value })
   const messageMax = meta?.messageMax || 40
   const candlesMax = meta?.candlesMax || 20
+  // Without sizes, show each flavour's full price (₹250, ₹300…) rather than the extra
+  const flavourPrices = !product.sizes?.length && product.flavours?.some(f => f.extra > 0)
 
   return (
     <div className="product-options">
@@ -105,7 +107,10 @@ export default function ProductOptions({ product, options, onChange }) {
         <Segment legend="Flavour">
           {product.flavours.map(f => (
             <OptionButton key={f.label} selected={options.flavour === f.label} onClick={() => set('flavour', f.label)} layoutGroup={`flavour-${product._id}`}>
-              {f.label}{f.extra ? <small> +{formatPrice(f.extra)}</small> : null}
+              {f.label}
+              {flavourPrices
+                ? <small>{formatPrice(product.price + (f.extra || 0))}</small>
+                : f.extra ? <small>+{formatPrice(f.extra)}</small> : null}
             </OptionButton>
           ))}
         </Segment>
