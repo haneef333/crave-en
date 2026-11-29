@@ -1,6 +1,6 @@
 import mongoose from 'mongoose'
 
-export const CATEGORIES = ['Cakes', 'Brownies', 'Cookies', 'Cupcakes']
+export const CATEGORIES = ['Cakes', 'Brownies', 'Cookies', 'Cupcakes', 'Dream Cake']
 
 function slugify(text) {
   return text
@@ -39,14 +39,20 @@ const productSchema = new mongoose.Schema(
       price: { type: Number, required: true, min: 0 },
       recipeScale: { type: Number, default: 1, min: 0.1, max: 10 },
     }],
+    // extra is for the base recipe (recipeScale 1, e.g. 1 kg), so a 2 kg cake pays it twice.
+    // group sorts flavours under headings like "Classic flavours".
     flavours: [{
       _id: false,
       label: { type: String, required: true, trim: true },
       extra: { type: Number, default: 0, min: 0 },
+      group: { type: String, trim: true, default: '', maxlength: 40 },
     }],
     egglessExtra: { type: Number, min: 0, default: null }, // null = not offered
     // Occasion, message on the cake, candles and a reference photo
     customizable: { type: Boolean, default: false },
+
+    // Which version of the starter menu last wrote this item (see seed.js)
+    seedVersion: { type: Number, default: 0 },
 
     // Kept up to date when reviews are added or removed
     ratingAvg: { type: Number, default: 0 },

@@ -26,7 +26,8 @@ export function resolveItem(product, raw = {}) {
   if (product.flavours?.length) {
     const flavour = product.flavours.find(f => f.label === raw.flavour)
     if (!flavour) throw badRequest(`Choose a flavour for ${product.name}.`)
-    unitPrice += flavour.extra || 0
+    // The extra is for the base size, so it grows with the cake: 2 kg pays it twice
+    unitPrice += Math.round((flavour.extra || 0) * recipeScale)
     options.flavour = flavour.label
   }
 

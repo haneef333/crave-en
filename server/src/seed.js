@@ -1,8 +1,9 @@
 // npm run seed        owner account, the menu and the FIRST10 coupon
 // npm run seed:menu   only the menu (use this on a database that already has an owner)
 //
-// Safe to run again: menu items that already exist (matched by name) are left
-// alone, so prices changed on the Manage menu page are kept.
+// Safe to run again. Items this version already wrote are left alone, so
+// prices changed on the Manage menu page are kept. Items written by an older
+// version of the menu are brought up to date once.
 import mongoose from 'mongoose'
 import { connectDB } from './config/db.js'
 import Coupon from './models/Coupon.js'
@@ -12,7 +13,9 @@ import User from './models/User.js'
 
 const menuOnly = process.argv.includes('--menu-only')
 
-// Same flavours on both cake sizes; each size has its own price list.
+// Bump when the menu below changes, so existing databases pick up the change
+const MENU_VERSION = 2
+
 // recipeName must match a product_name in the inventory app's recipes table.
 const MENU = [
   {
@@ -25,41 +28,50 @@ const MENU = [
     minNoticeDays: 1,
     tags: ['Personalised'],
     flavours: [
-      { label: 'Vanilla', extra: 0 },
-      { label: 'Chocolate', extra: 50 },
-      { label: 'Truffle', extra: 100 },
-      { label: 'Red velvet', extra: 100 },
-      { label: 'Nutella', extra: 150 },
-      { label: 'Nutella with hazelnuts', extra: 200 },
-      { label: 'Ferrero Rocher', extra: 300 },
+      { label: 'Vanilla', extra: 0, group: 'Classic flavours' },
+      { label: 'Chocolate', extra: 50, group: 'Classic flavours' },
+      { label: 'Truffle', extra: 100, group: 'Indulgent flavours' },
+      { label: 'Red velvet', extra: 100, group: 'Indulgent flavours' },
+      { label: 'Nutella', extra: 150, group: 'Indulgent flavours' },
+      { label: 'Ferrero Rocher', extra: 300, group: 'Indulgent flavours' },
     ],
     customizable: true,
   },
   {
-    name: 'Celebration Cake',
+    // Priced by weight: each flavour's extra is for 1 kg, so 2 kg pays it twice
+    // (2 kg Ferrero Rocher = 1,800 + 2 × 1,350 = 4,500, twice the 1 kg price).
+    name: 'Cake',
     recipeName: 'Cake',
     category: 'Cakes',
     price: 900,
-    unitLabel: '1 kg',
-    description: 'A full 1 kg cake for birthdays, anniversaries and parties. Pick a flavour, add a message and candles, or upload a design you like. Red velvet comes with a cream cheese topping.',
+    unitLabel: '1 kg to 3 kg',
+    description: 'A full-size cake for birthdays, anniversaries and parties. Prices go by weight, so a 2 kg cake costs twice the 1 kg price. Red velvet comes with a cream cheese topping. Add a message and candles, or upload a design you like.',
     minNoticeDays: 1,
     tags: ['Personalised'],
+    sizes: [
+      { label: '1 kg', price: 900, recipeScale: 1 },
+      { label: '1.5 kg', price: 1350, recipeScale: 1.5 },
+      { label: '2 kg', price: 1800, recipeScale: 2 },
+      { label: '2.5 kg', price: 2250, recipeScale: 2.5 },
+      { label: '3 kg', price: 2700, recipeScale: 3 },
+    ],
     flavours: [
       { label: 'Vanilla', extra: 0 },
       { label: 'Chocolate', extra: 100 },
-      { label: 'Truffle', extra: 500 },
       { label: 'Red velvet', extra: 450 },
+      { label: 'Truffle', extra: 500 },
       { label: 'Nutella', extra: 650 },
       { label: 'Nutella with hazelnuts', extra: 950 },
       { label: 'Ferrero Rocher', extra: 1350 },
     ],
     customizable: true,
   },
-  // PRICE TO CONFIRM: dream cake, brownies, cookies and cupcakes use placeholder prices
+  // Placeholder prices until the owner sets them on the Manage menu page:
+  // dream cake, brownies, cookies and cupcakes
   {
     name: 'Dream Cake',
     recipeName: 'Dream Cake',
-    category: 'Cakes',
+    category: 'Dream Cake',
     price: 450,
     unitLabel: 'per tin',
     description: 'Layers of soft sponge and cream under a chocolate top, packed in a tin. Eat it with a spoon.',
@@ -126,7 +138,15 @@ const RETIRED = [
   'Vanilla Celebration Cake', 'Victoria Sponge', 'Almond Bakewell Tart',
   'Flaky Butter Pastry', 'Medialuna', 'Vanilla Muffin', 'Butter Scone',
   'Soft Milk Bread', 'Farmhouse Loaf', 'Classic Baguette', 'Bread Pudding',
+  // First version of the real menu: the 1 kg cake is now "Cake", from 1 kg to 3 kg
+  'Celebration Cake',
 ]
+
+// Options an item no longer has are cleared when an older item is updated
+const BLANK = {
+  sizes: [], flavours: [], egglessExtra: null, customizable: false,
+  minNoticeDays: 0, tags: [], isFeatured: false,
+}
 
 async function seedOwner() {
   const email = (process.env.ADMIN_EMAIL || 'owner@bakery.local').toLowerCase()
@@ -150,17 +170,24 @@ async function seedMenu() {
     const ids = retired.map(p => p._id)
     await Review.deleteMany({ product: { $in: ids } })
     await Product.deleteMany({ _id: { $in: ids } })
-    console.log(`[seed] removed ${retired.length} old sample item(s)`)
+    console.log(`[seed] removed ${retired.length} old item(s)`)
   }
 
   let created = 0
+  let updated = 0
   for (const item of MENU) {
-    if (!(await Product.exists({ name: item.name }))) {
-      await Product.create(item)
+    const existing = await Product.findOne({ name: item.name })
+    if (!existing) {
+      await Product.create({ ...item, seedVersion: MENU_VERSION })
       created++
+    } else if ((existing.seedVersion || 0) < MENU_VERSION) {
+      // Photo and availability are the owner's, so they stay as they are
+      existing.set({ ...BLANK, ...item, seedVersion: MENU_VERSION })
+      await existing.save()
+      updated++
     }
   }
-  console.log(`[seed] added ${created} menu item(s), ${MENU.length - created} already there`)
+  console.log(`[seed] menu: ${created} added, ${updated} updated, ${MENU.length - created - updated} already up to date`)
 }
 
 async function seedCoupon() {

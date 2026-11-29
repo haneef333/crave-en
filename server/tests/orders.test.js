@@ -34,7 +34,8 @@ describe('placing orders', () => {
     expect(res.status).toBe(201)
     expect(res.body.items).toHaveLength(1)
     const [cake] = res.body.items
-    expect(cake.unitPrice).toBe(1650 + 50 + 60)
+    // 2 kg price + the chocolate extra for 2 kg (₹50 per kg) + eggless
+    expect(cake.unitPrice).toBe(1650 + 50 * 2 + 60)
     expect(cake.quantity).toBe(2)
     expect(cake.recipeScale).toBe(2)
     expect(cake.options.message).toBe('Happy Birthday')
