@@ -57,7 +57,7 @@ export default function ManageMenu() {
       price: Number(form.price),
       minNoticeDays: Number(form.minNoticeDays),
       sizes: form.sizes.filter(x => x.label.trim()).map(x => ({ label: x.label.trim(), price: Number(x.price) || 0, recipeScale: Number(x.recipeScale) || 1 })),
-      flavours: form.flavours.filter(x => x.label.trim()).map(x => ({ label: x.label.trim(), extra: Number(x.extra) || 0 })),
+      flavours: form.flavours.filter(x => x.label.trim()).map(x => ({ label: x.label.trim(), extra: Number(x.extra) || 0, group: (x.group || '').trim() })),
       egglessExtra: form.egglessExtra === '' ? null : Number(form.egglessExtra),
     }
     try {
@@ -269,14 +269,16 @@ function OptionsEditor({ form, setForm }) {
       <button type="button" className="link-button" onClick={() => addRow('sizes', { label: '', price: '', recipeScale: 1 })}>Add a size</button>
 
       <h3>Flavours</h3>
+      <p className="muted small">“Extra” is added to the price. With sizes, it’s the extra for a recipe amount of 1 (say 1 kg), so a 2 kg cake pays it twice. “Group” puts flavours under a heading, like “Classic flavours”.</p>
       {form.flavours.map((row, i) => (
         <div className="option-row" key={i}>
           <input className="input" value={row.label} onChange={e => update('flavours', i, 'label', e.target.value)} placeholder="Chocolate" aria-label="Flavour name" />
           <input className="input" type="number" min="0" value={row.extra} onChange={e => update('flavours', i, 'extra', e.target.value)} placeholder="Extra ₹" aria-label="Extra price" />
+          <input className="input" value={row.group || ''} onChange={e => update('flavours', i, 'group', e.target.value)} placeholder="Group (optional)" aria-label="Flavour group" />
           <button type="button" className="link-button danger" onClick={() => removeRow('flavours', i)}>Remove</button>
         </div>
       ))}
-      <button type="button" className="link-button" onClick={() => addRow('flavours', { label: '', extra: 0 })}>Add a flavour</button>
+      <button type="button" className="link-button" onClick={() => addRow('flavours', { label: '', extra: 0, group: '' })}>Add a flavour</button>
 
       <div className="field-row">
         <label className="field">

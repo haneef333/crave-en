@@ -15,6 +15,7 @@ import { SkeletonGrid } from '../components/Motion'
 import { useAvailability, useMeta } from '../hooks/useBakeryData'
 import { useProductSheet } from '../hooks/useProductSheet'
 import { formatPrice } from '../utils'
+import { priceFor } from '../pricing'
 
 const TOWN = BAKERY.city.split(',')[0]
 const HERO_LINES = ['Home bakery', `in ${TOWN}`]
@@ -106,30 +107,51 @@ function Hero({ onDesignCake }) {
 
 const capitalise = text => (text ? text[0].toUpperCase() + text.slice(1) : '')
 
-// One row per flavour, one column per cake (bento box, 1 kg…), from the menu itself
+// One row per flavour, one column per cake (bento box, 1 kg…), from the menu itself.
+// A cake with sizes shows its first size; the note below covers the bigger ones.
+const columnLabel = c => (c.sizes?.length ? c.sizes[0].label : capitalise(c.unitLabel))
+
+// "Also in 1.5 kg, 2 kg and 3 kg, priced by weight" when every size is the first one times its weight
+function sizesNote(c) {
+  if (!(c.sizes?.length > 1)) return null
+  const [first, ...rest] = c.sizes
+  const byWeight = rest.every(s => s.price === Math.round(first.price * (s.recipeScale || 1) / (first.recipeScale || 1)))
+  const labels = rest.map(s => s.label)
+  const list = labels.length > 1 ? `${labels.slice(0, -1).join(', ')} and ${labels.at(-1)}` : labels[0]
+  const twice = rest.find(s => (s.recipeScale || 1) === 2 * (first.recipeScale || 1))
+  if (!byWeight) return `Also in ${list}.`
+  return `Also in ${list}, priced by weight${twice ? ` (${twice.label} costs twice the ${first.label} price)` : ''}.`
+}
+
 function CakePrices({ cakes }) {
-  const flavours = [...new Set(cakes.flatMap(c => c.flavours.map(f => f.label)))]
+  const longest = [...cakes].sort((a, b) => b.flavours.length - a.flavours.length)
+  const flavours = [...new Set(longest.flatMap(c => c.flavours.map(f => f.label)))]
+  const notes = cakes.map(sizesNote).filter(Boolean)
   return (
-    <table className="cakes-prices">
-      <caption className="sr-only">Cake prices by flavour and size</caption>
-      <thead>
-        <tr>
-          <th scope="col">Flavour</th>
-          {cakes.map(c => <th scope="col" key={c._id}>{capitalise(c.unitLabel)}</th>)}
-        </tr>
-      </thead>
-      <tbody>
-        {flavours.map(label => (
-          <tr key={label}>
-            <th scope="row">{label}</th>
-            {cakes.map(c => {
-              const f = c.flavours.find(x => x.label === label)
-              return <td key={c._id}>{f ? formatPrice(c.price + (f.extra || 0)) : '–'}</td>
-            })}
+    <>
+      <table className="cakes-prices">
+        <caption className="sr-only">Cake prices by flavour and size</caption>
+        <thead>
+          <tr>
+            <th scope="col">Flavour</th>
+            {cakes.map(c => <th scope="col" key={c._id}>{columnLabel(c)}</th>)}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {flavours.map(label => (
+            <tr key={label}>
+              <th scope="row">{label}</th>
+              {cakes.map(c => (
+                <td key={c._id}>
+                  {c.flavours.some(f => f.label === label) ? formatPrice(priceFor(c, c.sizes?.[0]?.label, label)) : '–'}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {notes.map(n => <p key={n} className="cakes-note">{n}</p>)}
+    </>
   )
 }
 
@@ -140,8 +162,8 @@ function CelebrationCakes({ cakes, meta, onDesign }) {
   const chosen = cakes.find(c => c._id === chosenId) || cakes[0]
   const max = meta?.messageMax || 40
   const notice = Math.max(0, ...cakes.map(c => c.minNoticeDays || 0))
-  // Cakes priced by flavour share one table; a cake priced by size keeps its own list
-  const tableCakes = cakes.filter(c => c.flavours?.length && !c.sizes?.length)
+  // Cakes with flavours share one price table; a cake with only sizes keeps its own list
+  const tableCakes = cakes.filter(c => c.flavours?.length)
 
   return (
     <section className="cakes" id="cakes" aria-labelledby="cakes-title">

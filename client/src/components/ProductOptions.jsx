@@ -8,6 +8,7 @@ import { errorMessage, uploadReferencePhoto } from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import { useMeta } from '../hooks/useBakeryData'
 import { formatPrice } from '../utils'
+import { flavourGroups, priceFor } from '../pricing'
 
 function Segment({ legend, children }) {
   return (
@@ -87,8 +88,8 @@ export default function ProductOptions({ product, options, onChange }) {
   const set = (key, value) => onChange({ ...options, [key]: value })
   const messageMax = meta?.messageMax || 40
   const candlesMax = meta?.candlesMax || 20
-  // Without sizes, show each flavour's full price (₹250, ₹300…) rather than the extra
-  const flavourPrices = !product.sizes?.length && product.flavours?.some(f => f.extra > 0)
+  // When flavours cost different amounts, each button shows its full price for the chosen size
+  const flavourPrices = Boolean(product.flavours?.some(f => f.extra > 0))
 
   return (
     <div className="product-options">
@@ -97,24 +98,22 @@ export default function ProductOptions({ product, options, onChange }) {
           {product.sizes.map(s => (
             <OptionButton key={s.label} selected={options.size === s.label} onClick={() => set('size', s.label)} layoutGroup={`size-${product._id}`}>
               <strong>{s.label}</strong>
-              <small>{formatPrice(s.price)}</small>
+              <small>{formatPrice(priceFor(product, s.label, options.flavour))}</small>
             </OptionButton>
           ))}
         </Segment>
       )}
 
-      {product.flavours?.length > 0 && (
-        <Segment legend="Flavour">
-          {product.flavours.map(f => (
+      {flavourGroups(product).map(({ group, flavours }) => (
+        <Segment key={group || 'flavour'} legend={group || 'Flavour'}>
+          {flavours.map(f => (
             <OptionButton key={f.label} selected={options.flavour === f.label} onClick={() => set('flavour', f.label)} layoutGroup={`flavour-${product._id}`}>
               {f.label}
-              {flavourPrices
-                ? <small>{formatPrice(product.price + (f.extra || 0))}</small>
-                : f.extra ? <small>+{formatPrice(f.extra)}</small> : null}
+              {flavourPrices && <small>{formatPrice(priceFor(product, options.size, f.label))}</small>}
             </OptionButton>
           ))}
         </Segment>
-      )}
+      ))}
 
       {product.egglessExtra != null && (
         <label className="switch-row">

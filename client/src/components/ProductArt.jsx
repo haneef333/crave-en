@@ -11,6 +11,7 @@ export const PLATE_COLORS = {
   Brownies: '#e8eae1',
   Cookies: '#dce8de',
   Cupcakes: '#fcefc7',
+  'Dream Cake': '#e8eae1',
   // Categories from the first sample menu, still shown on past orders
   Breads: '#efe9d8',
   Pastries: '#fcefc7',
@@ -211,6 +212,7 @@ const ART = {
   Brownies: Brownie,
   Cookies: Cookie,
   Cupcakes: Muffin,
+  'Dream Cake': Cake,
   Breads: Bread,
   Pastries: Croissant,
   'Muffins & Scones': Muffin,

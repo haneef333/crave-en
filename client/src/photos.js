@@ -33,7 +33,7 @@ export const PHOTO_ALT = {
 // "Manage menu" always wins; items without either show their drawing.
 export const PRODUCT_PHOTOS = {
   'bento-cake': '/photos/menu/bento-cake.webp',
-  'celebration-cake': '/photos/menu/celebration-cake.webp',
+  cake: '/photos/menu/celebration-cake.webp',
   'dream-cake': '/photos/menu/dream-cake.webp',
   brownies: '/photos/menu/brownies.webp',
   cookies: '/photos/menu/cookies.webp',

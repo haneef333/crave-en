@@ -66,4 +66,4 @@ The tech-style effects (beams, grids, meteors, particles, marquees) were left ou
 
 ## Photos
 
-`client/src/photos.js` lists the home-page photo slots: hero, celebration cakes, the four "how your order is made" steps, and packing. Menu photos live in `client/public/photos/menu/`, named after each item's slug (`bento-cake.webp`, `dream-cake.webp`…) and listed in `PRODUCT_PHOTOS`; a photo uploaded in **Manage menu** replaces them. Shoot in daylight on a plain surface, square for products and landscape for the hero. Photos are never rounded, filtered or covered with text.
+`client/src/photos.js` lists the home-page photo slots: hero, celebration cakes, the four "how your order is made" steps, and packing. Menu photos live in `client/public/photos/menu/` and are listed by each item's slug in `PRODUCT_PHOTOS` (`'bento-cake'`, `'dream-cake'`…); a photo uploaded in **Manage menu** replaces them. Shoot in daylight on a plain surface, square for products and landscape for the hero. Photos are never rounded, filtered or covered with text.

@@ -8,14 +8,31 @@ export function defaultOptions(product) {
   return opts
 }
 
+// Price of one size and flavour, before eggless. A flavour's extra is for the
+// base size, so it grows with the cake: a 2 kg cake pays it twice.
+export function priceFor(product, sizeLabel, flavourLabel) {
+  const size = product.sizes?.find(s => s.label === sizeLabel)
+  const flavour = product.flavours?.find(f => f.label === flavourLabel)
+  const base = size ? size.price : product.price
+  return base + Math.round((flavour?.extra || 0) * (size?.recipeScale || 1))
+}
+
 export function unitPriceFor(product, options = {}) {
-  let price = product.price
-  const size = product.sizes?.find(s => s.label === options.size)
-  if (size) price = size.price
-  const flavour = product.flavours?.find(f => f.label === options.flavour)
-  if (flavour) price += flavour.extra || 0
+  let price = priceFor(product, options.size, options.flavour)
   if (options.eggless && product.egglessExtra != null) price += product.egglessExtra
   return price
+}
+
+// Flavours under their headings, in menu order: [{ group: 'Classic flavours', flavours: […] }]
+export function flavourGroups(product) {
+  const groups = []
+  for (const f of product.flavours || []) {
+    const name = f.group || ''
+    let g = groups.find(x => x.group === name)
+    if (!g) groups.push((g = { group: name, flavours: [] }))
+    g.flavours.push(f)
+  }
+  return groups
 }
 
 // Drop empty values so the same choices always produce the same cart line

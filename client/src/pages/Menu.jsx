@@ -39,6 +39,19 @@ export default function Menu() {
       .sort((a, b) => rank(a.category) - rank(b.category) || (a.fromPrice ?? a.price) - (b.fromPrice ?? b.price))
   }, [products, category, query, meta])
 
+  // "Everything" shows a section per category; a chosen category or a search shows one grid
+  const sections = useMemo(() => {
+    if (!visible?.length) return null
+    if (category || query.trim()) return [{ name: null, items: visible }]
+    const out = []
+    for (const p of visible) {
+      const last = out[out.length - 1]
+      if (last?.name === p.category) last.items.push(p)
+      else out.push({ name: p.category, items: [p] })
+    }
+    return out
+  }, [visible, category, query])
+
   function chooseCategory(c) {
     const next = new URLSearchParams(params)
     if (c) next.set('category', c)
@@ -95,26 +108,33 @@ export default function Menu() {
         )}
       </AnimatePresence>
 
-      {visible && (
-        <motion.div className="product-grid" layout>
-          <AnimatePresence mode="popLayout">
-            {visible.map(p => (
-              <motion.div
-                key={p._id}
-                layout
-                // Switching category is done often, so no stagger: cards fade in together
-                // while the ones that stay slide into their new places
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0, transition: { duration: 0.15 } }}
-                transition={{ duration: 0.2, ease: 'easeOut', layout: { type: 'spring', duration: 0.4, bounce: 0 } }}
-              >
-                <ProductCard product={p} availability={availability} onOpen={sheet.open} />
-              </motion.div>
-            ))}
-          </AnimatePresence>
-        </motion.div>
-      )}
+      {sections?.map(section => (
+        <section
+          key={section.name || 'results'}
+          className={section.name ? 'menu-section' : undefined}
+          aria-labelledby={section.name ? `menu-${section.name}` : undefined}
+        >
+          {section.name && <h2 id={`menu-${section.name}`} className="menu-section-title">{section.name}</h2>}
+          <motion.div className="product-grid" layout>
+            <AnimatePresence mode="popLayout">
+              {section.items.map(p => (
+                <motion.div
+                  key={p._id}
+                  layout
+                  // Switching category is done often, so no stagger: cards fade in together
+                  // while the ones that stay slide into their new places
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0, transition: { duration: 0.15 } }}
+                  transition={{ duration: 0.2, ease: 'easeOut', layout: { type: 'spring', duration: 0.4, bounce: 0 } }}
+                >
+                  <ProductCard product={p} availability={availability} onOpen={sheet.open} />
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </motion.div>
+        </section>
+      ))}
 
       <ProductSheet product={sheet.selected} onClose={sheet.close} />
     </div>

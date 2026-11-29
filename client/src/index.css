@@ -235,6 +235,13 @@ p { margin: 0 0 0.8em; text-wrap: pretty; }
 
 /* ---------- product grid and cards ---------- */
 .product-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px 24px; }
+/* Menu sections: the category name on the left, its bakes on the right, like a menu board */
+.menu-section {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: 24px;
+  padding: 24px 0 48px; border-top: 1.5px solid var(--ink);
+}
+.menu-section-title { font-size: clamp(1.75rem, 2.6vw, 2.25rem); margin: 0; }
+.menu-section .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 /* Cards in a row share one height so their price lines line up (the menu wraps each card for its layout animation) */
 .product-grid > * { display: flex; flex-direction: column; min-width: 0; }
 .product-grid > * > .product-card { flex: 1; }
@@ -299,6 +306,7 @@ p { margin: 0 0 0.8em; text-wrap: pretty; }
 .cakes-prices th[scope="row"] { font-weight: 600; }
 .cakes-prices td { padding-left: 20px; white-space: nowrap; }
 .cakes-actions .cakes-size { margin: 0 0 24px; }
+.cakes-note { max-width: 46ch; margin: 12px 0 0; font-size: 0.9375rem; }
 .cakes-size .opt:not(.is-selected) { background: var(--paper); border-color: var(--ink); }
 .cakes-try { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; margin: 28px 0 24px; max-width: 460px; }
 .cakes-try .field { margin: 0; }
@@ -784,6 +792,7 @@ legend {
 }
 
 @media (max-width: 960px) {
+  .menu-section { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-bottom: 40px; }
   .two-col { grid-template-columns: 1fr; gap: 40px; }
   .summary { position: static; }
   .field-row-4 { grid-template-columns: 1fr 1fr; }
@@ -833,6 +842,7 @@ legend {
 @media (max-width: 760px) {
   body { font-size: 16.5px; }
   .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 16px; }
+  .menu-section .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .field-row, .choice-group { grid-template-columns: 1fr; }
   .slot-group { grid-template-columns: 1fr; }
   .detail-grid { grid-template-columns: 1fr; }

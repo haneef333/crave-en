@@ -44,8 +44,8 @@ It works together with the [Smart Inventory System](https://github.com/haneef333
 
 **Ordering**
 - Menu with categories, search, quick-view sheets and star ratings
-- **The bakery's real menu:** bento cakes and 1 kg celebration cakes in seven flavours, each size with its own price list, plus dream cakes, brownies, cookies and cupcakes with their flavours as options
-- **Celebration cakes:** flavour, occasion (birthday, anniversary…), message on the cake with a live preview on the picture, candles, and a reference photo upload. Sizes and eggless pricing are supported too, for items that need them
+- **The bakery's real menu,** in sections for cakes, brownies, cookies, cupcakes and dream cake. Bento cakes come in classic and indulgent flavours; cakes come in 1 to 3 kg and are priced by weight (a flavour's extra is per kg, so 2 kg Ferrero Rocher is twice the 1 kg price)
+- **Celebration cakes:** size, flavour, occasion (birthday, anniversary…), message on the cake with a live preview on the picture, candles, and a reference photo upload. Eggless pricing is supported too, for items that offer it
 - Cart that keeps each combination separate (a chocolate bento and a Ferrero Rocher bento are two lines)
 - Checkout with pickup or delivery, needed-by date (respects each item's notice period), **time slots** (slots closing within 2 hours can't be booked), notes, and cash or UPI on collection
 - **Coupons** like `FIRST10` (first order only, percentage with a cap, minimum order, usage limits), all checked on the server
@@ -67,7 +67,7 @@ It works together with the [Smart Inventory System](https://github.com/haneef333
 - **Installable app (PWA):** add to home screen; loads instantly on repeat visits. Orders and stock always come fresh from the server.
 
 **For the owner**
-- Storefront: manage the menu (photo upload, sizes, flavours, eggless, celebration options) and coupons
+- Storefront: manage the menu (photo upload, sizes, flavours and flavour groups, eggless, celebration options) and coupons
 - Inventory app: Online orders page with **instant alerts** (WebSocket + sound + browser notification), stock check, accept/decline, cake details and reference photos, and an **owner login**
 
 ## Tech stack
@@ -126,7 +126,7 @@ npm run dev                           # http://localhost:5174
 ### Try it
 
 1. On **localhost:5173**, open **Online orders** and click **Turn on sound alerts**.
-2. On **localhost:5174**, choose **1 kg** in the cake section, click **Design your cake**, pick chocolate, type a message, add candles and place the order with code `FIRST10`. The owner tab dings straight away.
+2. On **localhost:5174**, choose **1 kg to 3 kg** in the cake section, click **Design your cake**, pick 2 kg and chocolate, type a message, add candles and place the order with code `FIRST10`. The owner tab dings straight away.
 3. Accept it in the owner app. The customer page flips to **Confirmed** instantly, with confetti, and the cake's ingredients come out of stock.
 
 ## Tests
