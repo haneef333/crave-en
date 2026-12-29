@@ -77,7 +77,7 @@ It works together with the [Smart Inventory System](https://github.com/haneef333
 | Frontend | React 19, Vite, React Router, Framer Motion (`motion`), Socket.IO client, Axios, vite-plugin-pwa |
 | Backend | Node.js, Express 5, Mongoose 9, Socket.IO, JWT, bcrypt, Multer, Cloudinary, Nodemailer, google-auth-library |
 | Database | MongoDB (local or Atlas) |
-| Tests & CI | Vitest + Supertest (39 API tests), an end-to-end script across both apps, GitHub Actions |
+| Tests & CI | Vitest + Supertest (40 API tests), an end-to-end script across both apps, GitHub Actions |
 | Integration | REST with a shared secret in both directions; WebSocket alerts in the FastAPI app |
 
 ## Run it locally
