@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useOutlet } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { Clock, LogIn, LogOut, MapPin, Menu as MenuIcon, Phone, ShoppingBag, X } from 'lucide-react'
+import { Clock, LogOut, MapPin, Menu as MenuIcon, Phone, Search, ShoppingBag, UserRound, X } from 'lucide-react'
 import { BAKERY } from '../config'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
@@ -11,16 +11,14 @@ import { AnimatedPrice, RollingNumber } from './Motion'
 
 const tel = `tel:${BAKERY.phone.replace(/\s/g, '')}`
 
-// The bakery's mark: four rose petals round a plaster centre. Drawn for Crave En.
-export function BrandMark({ size = 26 }) {
+// The bakery's official logo (CRAVE EN with the whisk and cupcake), traced to
+// vector shapes in client/public/brand/. It's used as a mask, so CSS picks its colour.
+export function Logo({ className = '', tagline = false }) {
   return (
-    <svg className="brand-mark" width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <circle cx="16" cy="9" r="7" />
-      <circle cx="23" cy="16" r="7" />
-      <circle cx="16" cy="23" r="7" />
-      <circle cx="9" cy="16" r="7" />
-      <circle cx="16" cy="16" r="3.2" className="brand-mark-centre" />
-    </svg>
+    <span className={`logo ${className}`}>
+      <span className="logo-wordmark" aria-hidden="true" />
+      {tagline && <span className="logo-tagline" aria-hidden="true" />}
+    </span>
   )
 }
 
@@ -31,19 +29,20 @@ function CartButton() {
   useEffect(() => { registerTarget('nav', ref.current) }, [registerTarget])
 
   return (
-    <button ref={ref} type="button" className="nav-cart" onClick={openCart} aria-label={`Cart, ${count} item${count === 1 ? '' : 's'}`}>
-      <ShoppingBag size={19} strokeWidth={1.75} aria-hidden="true" />
-      <span className="nav-cart-label">Cart</span>
+    <button ref={ref} type="button" className="nav-icon nav-cart" onClick={openCart} aria-label={`Cart, ${count} item${count === 1 ? '' : 's'}`}>
+      <ShoppingBag size={26} strokeWidth={1.6} aria-hidden="true" />
       {/* The count bumps when a bake lands in the cart */}
-      <motion.span
-        key={landedAt}
-        className="nav-cart-count"
-        initial={landedAt ? { scale: 1.35 } : false}
-        animate={{ scale: 1 }}
-        transition={{ type: 'spring', duration: 0.4, bounce: 0.35 }}
-      >
-        <RollingNumber value={count} />
-      </motion.span>
+      {count > 0 && (
+        <motion.span
+          key={landedAt}
+          className="nav-cart-count"
+          initial={landedAt ? { scale: 1.4 } : false}
+          animate={{ scale: 1 }}
+          transition={{ type: 'spring', duration: 0.4, bounce: 0.35 }}
+        >
+          <RollingNumber value={count} />
+        </motion.span>
+      )}
     </button>
   )
 }
@@ -51,10 +50,16 @@ function CartButton() {
 function useNavItems() {
   const { user, isAdmin, logout } = useAuth()
   return {
+    // The shop: always the same five in the bar
     links: [
       { to: '/menu', label: 'Menu' },
-      { to: '/#cakes', label: 'Cakes', hash: true },
+      { to: '/menu?category=Cakes', label: 'Cakes' },
+      { to: '/menu?category=Brownies', label: 'Brownies' },
+      { to: '/menu?category=Cookies', label: 'Cookies' },
       { to: '/#visit', label: 'Pickup', hash: true },
+    ],
+    // Signed in: under the account icon (and in the phone menu)
+    account: [
       ...(user ? [{ to: '/orders', label: 'My orders' }] : []),
       ...(isAdmin ? [{ to: '/admin/menu', label: 'Manage menu' }, { to: '/admin/coupons', label: 'Coupons' }] : []),
     ],
@@ -63,10 +68,60 @@ function useNavItems() {
   }
 }
 
+// The account icon: "Log in" when signed out; signed in, it opens a small menu
+function AccountMenu({ user, account, logout }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef(null)
+  const { pathname } = useLocation()
+  useEffect(() => { setOpen(false) }, [pathname])
+  useEffect(() => {
+    if (!open) return
+    const onDown = e => { if (!ref.current?.contains(e.target)) setOpen(false) }
+    const onKey = e => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('pointerdown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey) }
+  }, [open])
+
+  if (!user) {
+    return (
+      <NavLink to="/login" className="nav-icon nav-account" aria-label="Log in" title="Log in">
+        <UserRound size={25} strokeWidth={1.7} aria-hidden="true" />
+      </NavLink>
+    )
+  }
+  return (
+    <div className="nav-account-wrap" ref={ref}>
+      <button type="button" className="nav-icon nav-account" aria-expanded={open} aria-controls="account-menu" aria-label="Your account" onClick={() => setOpen(o => !o)}>
+        <UserRound size={25} strokeWidth={1.7} aria-hidden="true" />
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            id="account-menu"
+            className="account-menu"
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6, transition: { duration: 0.12 } }}
+            transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+          >
+            <p className="account-menu-name">{user.name}</p>
+            <ul>
+              {account.map(item => <li key={item.to}><Link to={item.to}>{item.label}</Link></li>)}
+              <li><button type="button" onClick={logout}><LogOut size={17} strokeWidth={1.75} aria-hidden="true" />Log out</button></li>
+            </ul>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
 function Navbar() {
-  const { links, user, logout } = useNavItems()
+  const { links, account, user, logout } = useNavItems()
   const [menuOpen, setMenuOpen] = useState(false)
-  const { pathname, hash } = useLocation()
+  const { pathname, hash, search } = useLocation()
+  const here = pathname + search
 
   // Close the phone menu whenever the page changes
   useEffect(() => { setMenuOpen(false) }, [pathname, hash])
@@ -77,24 +132,28 @@ function Navbar() {
     return () => document.removeEventListener('keydown', onKey)
   }, [menuOpen])
 
-  const navLink = (item, className) => item.hash
-    ? <Link key={item.to} to={item.to} className={className}>{item.label}</Link>
-    : <NavLink key={item.to} to={item.to} className={className}>{item.label}</NavLink>
+  // Menu and its categories share a path, so the current one is found by the whole address
+  const navLink = (item, className) => (
+    <Link key={item.to} to={item.to} className={className} aria-current={!item.hash && here === item.to ? 'page' : undefined}>{item.label}</Link>
+  )
 
   return (
     <header className="site-header">
-      <div className="container header-inner">
+      <div className="header-inner">
         <Link to="/" className="brand" aria-label={`${BAKERY.name}, home`}>
-          <BrandMark />
-          <span className="wordmark">{BAKERY.name}</span>
+          <Logo className="logo-header" />
         </Link>
         <nav className="main-nav" aria-label="Main">
           <div className="nav-links">
             {links.map(item => navLink(item, 'draw'))}
-            {user
-              ? <button type="button" className="nav-account draw" onClick={logout}><LogOut size={17} strokeWidth={1.75} aria-hidden="true" />Log out</button>
-              : <NavLink to="/login" className="nav-account draw"><LogIn size={17} strokeWidth={1.75} aria-hidden="true" />Log in</NavLink>}
           </div>
+        </nav>
+        <div className="nav-tools">
+          <Link to="/menu#search" className="nav-icon nav-search" aria-label="Search the menu">
+            <Search size={25} strokeWidth={1.7} aria-hidden="true" />
+          </Link>
+          <AccountMenu user={user} account={account} logout={logout} />
+          <CartButton />
           <button
             type="button"
             className="menu-toggle"
@@ -103,10 +162,9 @@ function Navbar() {
             aria-label={menuOpen ? 'Close menu' : 'Open menu'}
             onClick={() => setMenuOpen(o => !o)}
           >
-            {menuOpen ? <X size={22} strokeWidth={1.75} aria-hidden="true" /> : <MenuIcon size={22} strokeWidth={1.75} aria-hidden="true" />}
+            {menuOpen ? <X size={24} strokeWidth={1.75} aria-hidden="true" /> : <MenuIcon size={24} strokeWidth={1.75} aria-hidden="true" />}
           </button>
-          <CartButton />
-        </nav>
+        </div>
       </div>
 
       <AnimatePresence>
@@ -121,6 +179,8 @@ function Navbar() {
           >
             <ul>
               {links.map(item => <li key={item.to}>{navLink(item)}</li>)}
+              <li><Link to="/menu#search">Search</Link></li>
+              {account.map(item => <li key={item.to}>{navLink(item)}</li>)}
               <li>
                 {user
                   ? <button type="button" className="link-button" onClick={logout}>Log out</button>
@@ -170,10 +230,15 @@ function MobileCartBar() {
 function Footer() {
   const { links } = useNavItems()
   const year = new Date().getFullYear()
+  const phone = BAKERY.phone.replace(/\s/g, '')
   return (
     <footer className="site-footer">
-      <div className="container">
-        <div className="footer-inner">
+      <div className="container footer-grid">
+        <div className="footer-brand">
+          <Logo className="logo-footer" tagline />
+          <span className="sr-only">{BAKERY.name}: {BAKERY.slogan}</span>
+        </div>
+        <div className="footer-cols">
           <div className="footer-col">
             <h2>Pickup</h2>
             <p className="footer-address">{BAKERY.pickupAddress}</p>
@@ -181,20 +246,20 @@ function Footer() {
           <div className="footer-col">
             <h2>Orders</h2>
             <p className="footer-line"><Clock size={18} strokeWidth={1.75} aria-hidden="true" />{BAKERY.hours}</p>
-            <p className="footer-line"><Phone size={18} strokeWidth={1.75} aria-hidden="true" /><span>Call or WhatsApp <a className="draw" href={tel}>{BAKERY.phone}</a></span></p>
+            <p className="footer-line"><Phone size={18} strokeWidth={1.75} aria-hidden="true" /><span>Call or WhatsApp <a className="draw" href={`tel:${phone}`}>{BAKERY.phone}</a></span></p>
           </div>
           <nav className="footer-col" aria-label="Footer">
             <h2>Shop</h2>
             <ul>
               {links.slice(0, 4).map(item => <li key={item.to}><Link to={item.to} className="draw">{item.label}</Link></li>)}
+              {BAKERY.instagram && <li><a className="draw" href={BAKERY.instagram} target="_blank" rel="noreferrer">Instagram</a></li>}
             </ul>
           </nav>
         </div>
-        <div className="footer-name">
-          <strong><BrandMark size={56} />{BAKERY.name}</strong>
-          {BAKERY.cityLocal && <span lang="kn">{BAKERY.cityLocal}</span>}
-        </div>
-        <p className="footer-legal">© {year} {BAKERY.name}, {BAKERY.tagline.charAt(0).toLowerCase() + BAKERY.tagline.slice(1)}.</p>
+      </div>
+      <div className="container footer-bottom">
+        <p>© {year} {BAKERY.name}, {BAKERY.tagline.charAt(0).toLowerCase() + BAKERY.tagline.slice(1)}.</p>
+        {BAKERY.cityLocal && <span lang="kn">{BAKERY.cityLocal}</span>}
       </div>
     </footer>
   )

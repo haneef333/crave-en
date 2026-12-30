@@ -4,9 +4,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useDragControls } from 'motion/react'
 import { X } from 'lucide-react'
-import ProductArt, { productPhoto } from './ProductArt'
+import { productPhoto } from './ProductArt'
+import Plate from './Plate'
+import { IngredientTags, ingredientsFor } from './Ingredients'
 import ProductInfo from './ProductInfo'
 import CakeMessage from './CakeMessage'
+import { artLayoutId, platePhotoFor } from '../menuCards'
 
 function Sheet({ product, initialOptions, onClose }) {
   const artRef = useRef(null)
@@ -14,6 +17,8 @@ function Sheet({ product, initialOptions, onClose }) {
   const dragControls = useDragControls()
   const [options, setOptions] = useState({})
   const onOptionsChange = useCallback(o => setOptions(o), [])
+  // Fixed while the sheet is open, so it closes back into the card it came from
+  const [layoutId] = useState(() => artLayoutId(product, initialOptions?.flavour))
 
   useEffect(() => {
     closeRef.current?.focus({ preventScroll: true })
@@ -55,8 +60,20 @@ function Sheet({ product, initialOptions, onClose }) {
         <div className="sheet-handle" onPointerDown={e => dragControls.start(e)} aria-hidden="true"><span /></div>
         <button ref={closeRef} type="button" className="sheet-close" onClick={onClose} aria-label="Close"><X size={22} strokeWidth={1.75} aria-hidden="true" /></button>
         <div className="sheet-art-wrap">
-          <ProductArt product={product} layoutId={`art-${product._id}`} artRef={artRef} className="sheet-art" radius={0} eager />
-          {product.customizable && <CakeMessage text={options.message} candles={options.candles} photo={Boolean(productPhoto(product))} />}
+          <Plate
+            product={product}
+            {...platePhotoFor(product, options.flavour)}
+            insideToggle
+            ingredients={ingredientsFor(product, options.flavour)}
+            active
+            layoutId={layoutId}
+            artRef={artRef}
+            className="sheet-plate"
+            eager
+          >
+            {product.customizable && <CakeMessage text={options.message} candles={options.candles} photo={Boolean(productPhoto(product))} />}
+          </Plate>
+          <IngredientTags items={ingredientsFor(product, options.flavour)} active />
         </div>
         <div className="sheet-body">
           <ProductInfo product={product} artRef={artRef} headingLevel="h2" showFullPageLink initialOptions={initialOptions} onOptionsChange={onOptionsChange} />

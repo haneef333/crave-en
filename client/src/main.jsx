@@ -7,8 +7,8 @@ import { CartProvider } from './context/CartContext'
 import { FlyToCartProvider } from './context/FlyToCartContext'
 import { SocketProvider } from './context/SocketContext'
 import { ToastProvider } from './context/ToastContext'
-import '@fontsource-variable/newsreader/opsz.css'
-import '@fontsource-variable/hanken-grotesk/wght.css'
+// Archivo: one family for everything, black capitals for headings, regular for reading
+import '@fontsource-variable/archivo/wght.css'
 // Only for the Kannada name of the town in the footer
 import '@fontsource-variable/anek-kannada/standard.css'
 import './index.css'

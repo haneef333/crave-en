@@ -17,8 +17,8 @@ export default defineConfig({
         name: 'Crave En Home Bakery',
         short_name: 'Crave En',
         description: 'Order cakes, dream cakes, brownies, cookies and cupcakes from our home bakery.',
-        theme_color: '#f6f0eb',
-        background_color: '#f6f0eb',
+        theme_color: '#ffffff',
+        background_color: '#f7f5f0',
         display: 'standalone',
         start_url: '/',
         icons: [

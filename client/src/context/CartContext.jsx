@@ -73,8 +73,11 @@ export function CartProvider({ children }) {
     const quantityOf = productId => lines.filter(l => l.productId === productId).reduce((n, l) => n + l.quantity, 0)
     // The cart line for a product with no options (menu card steppers use this)
     const plainLineId = productId => lineIdFor(productId, {})
+    const lineIdOf = (productId, options) => lineIdFor(productId, cleanOptions(options))
+    const quantityOfLine = lineId => lines.find(l => l.lineId === lineId)?.quantity || 0
+    const quantityOfFlavour = (productId, flavour) => lines.filter(l => l.productId === productId && l.options?.flavour === flavour).reduce((n, l) => n + l.quantity, 0)
     return {
-      lines, count, subtotal, maxNotice, lastAddedAt, add, setQuantity, remove, clear, quantityOf, plainLineId,
+      lines, count, subtotal, maxNotice, lastAddedAt, add, setQuantity, remove, clear, quantityOf, plainLineId, lineIdOf, quantityOfLine, quantityOfFlavour,
       isOpen, openCart, closeCart,
     }
   }, [lines, lastAddedAt, add, setQuantity, remove, clear, isOpen, openCart, closeCart])

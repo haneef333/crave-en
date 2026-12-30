@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { motion } from 'motion/react'
 import { CakeSlice, Cookie, Croissant, Cupcake, Dessert, Grid2x2, Wheat } from 'lucide-react'
 import { assetUrl } from '../utils'
-import { PRODUCT_PHOTOS } from '../photos'
+import { PRODUCT_INSIDE, PRODUCT_PHOTOS, flavourPhoto } from '../photos'
 
 // Until an item has a photo it shows a line icon for its kind on the panel colour.
 // The old sample categories stay in the list because past orders still show them.
@@ -17,14 +17,23 @@ const ICONS = {
   'Muffins & Scones': Cupcake,
 }
 
-// The picture to show for a product: the owner's upload, else the bakery's own photo of it
-export function productPhoto(product) {
+// The picture to show for a product: the owner's upload, else the bakery's own photo
+// of it (of the chosen flavour, when there is one)
+export function productPhoto(product, flavour) {
   if (product?.imageUrl) return assetUrl(product.imageUrl)
-  return PRODUCT_PHOTOS[product?.slug] || null
+  return flavourPhoto(product, flavour)?.src || PRODUCT_PHOTOS[product?.slug] || null
+}
+
+// The same bake broken open, when there is a photo of that (only for the bakery's own photos)
+export function productInside(product) {
+  if (product?.imageUrl) return null
+  return PRODUCT_INSIDE[product?.slug] || null
 }
 
 // layoutId lets the picture morph between the menu card and the product sheet.
-export default function ProductArt({ product, className = '', eager = false, plate, layoutId, artRef, radius }) {
+// `src` and `alt` show a different photo (e.g. one flavour); `inside` is that bake
+// broken open, faded in on top while `showInside` is true.
+export default function ProductArt({ product, className = '', eager = false, plate, layoutId, artRef, radius, src, alt, inside, showInside = false, flavour }) {
   const [imageFailed, setImageFailed] = useState(false)
   const style = {
     ...(plate ? { background: plate } : {}),
@@ -33,19 +42,24 @@ export default function ProductArt({ product, className = '', eager = false, pla
   const Wrapper = layoutId ? motion.div : 'div'
   const wrapperProps = layoutId ? { layoutId, transition: { type: 'spring', stiffness: 260, damping: 30 } } : {}
 
-  const photo = productPhoto(product)
+  const photo = src || productPhoto(product, flavour)
+  const insidePhoto = inside === undefined ? (src || flavour ? null : productInside(product)) : inside
   if (photo && !imageFailed) {
     return (
-      <Wrapper ref={artRef} className={`product-art ${className}`} style={style} {...wrapperProps}>
+      <Wrapper ref={artRef} className={`product-art ${insidePhoto && showInside ? 'show-inside ' : ''}${className}`} style={style} {...wrapperProps}>
         <img
+          className="art-whole"
           src={photo}
-          alt={product.name}
+          alt={alt || product.name}
           width="900"
           height="900"
           loading={eager ? 'eager' : 'lazy'}
           decoding="async"
           onError={() => setImageFailed(true)}
         />
+        {insidePhoto && (
+          <img className="art-inside" src={insidePhoto} alt="" width="900" height="900" loading={eager ? 'eager' : 'lazy'} decoding="async" />
+        )}
       </Wrapper>
     )
   }

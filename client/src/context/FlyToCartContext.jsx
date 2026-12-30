@@ -23,7 +23,7 @@ export function FlyToCartProvider({ children }) {
     targets.current[name] = el
   }, [])
 
-  const fly = useCallback((fromEl, product) => {
+  const fly = useCallback((fromEl, product, flavour) => {
     if (reduceMotion || !fromEl) {
       setLandedAt(Date.now())
       return
@@ -37,6 +37,7 @@ export function FlyToCartProvider({ children }) {
     setFlights(list => [...list, {
       id: `${Date.now()}-${Math.random()}`,
       product,
+      flavour,
       x0: from.left + from.width / 2 - SIZE / 2,
       y0: from.top + from.height / 2 - SIZE / 2,
       x1: to.left + to.width / 2 - SIZE / 2,
@@ -67,7 +68,7 @@ export function FlyToCartProvider({ children }) {
               transition={{ duration: 0.6, times: [0, 0.45, 1], ease: [0.77, 0, 0.175, 1] }}
               onAnimationComplete={() => land(f.id)}
             >
-              <ProductArt product={f.product} />
+              <ProductArt product={f.product} flavour={f.flavour} />
             </motion.div>
           ))}
         </AnimatePresence>

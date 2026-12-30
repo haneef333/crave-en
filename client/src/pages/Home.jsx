@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { motion, useMotionValueEvent, useReducedMotion, useScroll } from 'motion/react'
-import { ArrowRight, CalendarClock, Clock, MapPin, Phone, Store, Truck } from 'lucide-react'
-import { getProducts } from '../api/client'
+import {
+  AnimatePresence, motion, useAnimationFrame, useMotionValue,
+  useReducedMotion, useScroll, useTransform,
+} from 'motion/react'
+import { ArrowLeft, ArrowRight, CalendarClock, ChevronLeft, ChevronRight, Clock, MapPin, MessageCircle, Pause, Phone, Play, Store, Truck } from 'lucide-react'
+import { getProducts, getReviews } from '../api/client'
 import { BAKERY } from '../config'
-import { PHOTOS, PHOTO_ALT } from '../photos'
+import { KITCHEN, PHOTOS, PHOTO_ALT } from '../photos'
 import Photo from '../components/Photo'
 import ProductArt, { productPhoto } from '../components/ProductArt'
 import { OptionButton } from '../components/ProductOptions'
@@ -12,6 +15,12 @@ import ProductCard from '../components/ProductCard'
 import ProductSheet from '../components/ProductSheet'
 import QuantityStepper from '../components/QuantityStepper'
 import CakeMessage from '../components/CakeMessage'
+import { menuEntries } from '../menuCards'
+import Plate from '../components/Plate'
+import ScrollWord from '../components/ScrollWord'
+import { ArchStrip } from '../components/Marquee'
+import { IngredientTags, ingredientsFor } from '../components/Ingredients'
+import { Stars } from '../components/Stars'
 import { SkeletonGrid } from '../components/Motion'
 import { useAvailability, useMeta } from '../hooks/useBakeryData'
 import { useProductSheet } from '../hooks/useProductSheet'
@@ -19,101 +28,260 @@ import { formatPrice } from '../utils'
 import { priceFor } from '../pricing'
 
 const TOWN = BAKERY.city.split(',')[0]
-const HERO_LINES = ['Home bakery', `in ${TOWN}`]
-const EASE_OUT = [0.23, 1, 0.32, 1]
-const EASE_IN_OUT = [0.77, 0, 0.175, 1]
+const SLIDE_MS = 4800
+
+// The hero shows one bake at a time and moves on by itself.
+// `word` is the big word behind the plate; `line` is said underneath.
+const SLIDES = [
+  { slug: 'brownies', word: 'Brownies', category: 'Brownies', line: 'Fudgy squares in Nutella, walnut, chocolate chip and Biscoff.' },
+  { slug: 'bento-cake', word: 'Bento', category: 'Cakes', line: 'A mini cake in its own box, with your message on top.' },
+  { slug: 'dream-cake', word: 'Dream cake', category: 'Dream Cake', line: 'Sponge, cream and a chocolate top, in a tin. Eat it with a spoon.' },
+  { slug: 'cookies', word: 'Cookies', category: 'Cookies', line: 'Chocolate chip, red velvet and double chocolate.' },
+  { slug: 'cheesecake', word: 'Cheesecake', category: 'Cakes', line: 'Mixed berry or Biscoff, on a biscuit base.' },
+  { slug: 'cake', word: 'Cakes', category: 'Cakes', line: 'Birthday cakes from 1 kg to 3 kg, priced by weight.' },
+]
+
 
 // Drawn bakes stand in for the photographs until the bakery adds its own
 const art = category => <ProductArt product={{ category, name: category }} />
 
-/* ---------- hero ---------- */
+/* ---------- top of the page: the slogan, with the bakes sliding past under it ---------- */
 
-// The hero plays its entrance once per visit, not every time you come back to the home page
-function useFirstVisit() {
-  const [first] = useState(() => {
-    try {
-      const seen = sessionStorage.getItem('hero-seen')
-      sessionStorage.setItem('hero-seen', '1')
-      return !seen
-    } catch {
-      return true
-    }
-  })
-  return first
+// One letter of the slogan. Scrolling down sends the letters flying up and
+// apart, behind the photos that rise over them.
+function TitleLetter({ char, index, count, line, progress }) {
+  const side = index - (count - 1) / 2
+  const x = useTransform(progress, v => `${side * v * 38}%`)
+  const y = useTransform(progress, v => `${-v * (90 + Math.abs(side) * 14) - line * v * 40}%`)
+  const rotate = useTransform(progress, v => side * v * 6)
+  const opacity = useTransform(progress, [0, 0.5, 0.85], [1, 1, 0])
+  return (
+    <motion.span className="intro-letter" style={{ x, y, rotate, opacity }}>
+      <motion.span
+        className="intro-letter-in"
+        initial={{ y: '105%' }}
+        animate={{ y: '0%', transition: { duration: 0.7, ease: [0.23, 1, 0.32, 1], delay: 0.05 + line * 0.12 + index * 0.025 } }}
+      >
+        {char === ' ' ? '\u00a0' : char}
+      </motion.span>
+    </motion.span>
+  )
 }
 
-function Hero({ onDesignCake }) {
+function Intro() {
   const reduce = useReducedMotion()
-  const animate = useFirstVisit() && !reduce
-
-  // Lead: the headline lines rise out of a mask, slightly overlapped.
-  // Support: intro and buttons follow with smaller moves. The photo is revealed from the bottom at the same time.
-  const line = i => animate
-    ? { initial: { y: '105%' }, animate: { y: '0%' }, transition: { duration: 0.7, ease: EASE_OUT, delay: i * 0.09 } }
-    : {}
-  const support = (delay, distance) => animate
-    ? { initial: { opacity: 0, y: distance }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.5, ease: EASE_OUT, delay } }
-    : {}
-
+  const ref = useRef(null)
+  const still = useMotionValue(0)
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] })
+  const progress = reduce ? still : scrollYProgress
+  const stripY = useTransform(progress, [0, 1], ['0px', '-140px'])
+  // "Where your cravings end" on two lines
+  const words = BAKERY.slogan.split(' ')
+  const half = Math.ceil(words.length / 2)
+  const lines = [words.slice(0, half).join(' '), words.slice(half).join(' ')].filter(Boolean)
   return (
-    <section className="hero">
-      <div className="container hero-inner">
-        <div className="hero-copy">
-          <motion.p className="hero-note" {...(animate ? { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 0.4, delay: 0.3 } } : {})}>
-            {BAKERY.hours}
-          </motion.p>
-          <h1 aria-label={HERO_LINES.join(' ')}>
-            {HERO_LINES.map((text, i) => (
-              <span className="hero-line" key={text} aria-hidden="true">
-                <motion.span {...line(i)}>{text}</motion.span>
-              </span>
-            ))}
-          </h1>
-          <motion.p className="hero-intro" {...support(0.22, 10)}>
-            Cakes, dream cakes, brownies, cookies and cupcakes, baked for your order in our home kitchen.
-          </motion.p>
-          <motion.div className="hero-actions" {...support(0.3, 8)}>
-            <Link to="/menu" className="btn btn-primary btn-large">
-              See the menu
-              <ArrowRight className="btn-arrow" size={18} strokeWidth={2} aria-hidden="true" />
-            </Link>
-            <button type="button" className="btn btn-large" onClick={onDesignCake}>Design a cake</button>
-          </motion.div>
+    <section className="intro" ref={ref} aria-labelledby="intro-title">
+      <h1 id="intro-title" className="intro-title" style={{ '--chars': Math.max(...lines.map(l => l.length)) }}>
+        <span className="sr-only">{BAKERY.slogan}</span>
+        {lines.map((text, li) => (
+          <span key={li} className="intro-line" aria-hidden="true">
+            {[...text].map((c, i) => <TitleLetter key={i} char={c} index={i} count={text.length} line={li} progress={progress} />)}
+          </span>
+        ))}
+      </h1>
+      <motion.div className="intro-strip" style={reduce ? undefined : { y: stripY }}>
+        <ArchStrip photos={KITCHEN} />
+      </motion.div>
+      <div className="container intro-foot">
+        <p>Cakes, brownies, cookies and cheesecakes, baked to order in {TOWN}. Pickup or delivery, pay by cash or UPI.</p>
+        <div className="button-row">
+          <Link to="/menu" className="btn btn-primary btn-large">Order now</Link>
+          <a href="#cakes" className="btn btn-large">Design a cake</a>
         </div>
-
-        <motion.figure
-          className="hero-photo"
-          {...(animate ? {
-            initial: { clipPath: 'inset(100% 0% 0% 0%)' },
-            animate: { clipPath: 'inset(0% 0% 0% 0%)' },
-            transition: { duration: 1, ease: EASE_IN_OUT },
-          } : {})}
-        >
-          {PHOTOS.hero ? (
-            <motion.img
-              src={PHOTOS.hero}
-              alt={PHOTO_ALT.hero}
-              fetchPriority="high"
-              {...(animate ? { initial: { scale: 1.08 }, animate: { scale: 1 }, transition: { duration: 1.2, ease: EASE_OUT } } : {})}
-            />
-          ) : (
-            <div className="counter-fallback" aria-hidden="true">
-              {['Cakes', 'Brownies', 'Cookies', 'Cupcakes'].map(c => <ProductArt key={c} product={{ category: c, name: c }} eager />)}
-            </div>
-          )}
-        </motion.figure>
       </div>
     </section>
   )
 }
 
-/* ---------- celebration cakes: type a message and see it on the cake ---------- */
+/* ---------- today's bakes: one at a time, moving on by itself ---------- */
+
+// One letter of the big word. As you scroll away from the hero the letters
+// fly apart, left half to the left and right half to the right.
+function FlyingLetter({ char, index, count, progress }) {
+  const centre = (count - 1) / 2
+  const side = index - centre
+  const x = useTransform(progress, v => `${side * v * 60}%`)
+  const y = useTransform(progress, v => `${-Math.abs(side) * v * 22 - v * 30}%`)
+  const rotate = useTransform(progress, v => side * v * 9)
+  const opacity = useTransform(progress, [0, 0.55, 0.9], [1, 0.9, 0])
+  return (
+    <motion.span className="hero-letter" style={{ x, y, rotate, opacity }}>
+      <motion.span
+        className="hero-letter-in"
+        initial={{ y: '110%' }}
+        animate={{ y: '0%', transition: { duration: 0.55, ease: [0.23, 1, 0.32, 1], delay: index * 0.035 } }}
+        exit={{ y: '-110%', transition: { duration: 0.32, ease: [0.55, 0, 1, 0.45], delay: index * 0.02 } }}
+      >
+        {char === ' ' ? '\u00a0' : char}
+      </motion.span>
+    </motion.span>
+  )
+}
+
+function HeroWord({ word, progress }) {
+  const chars = [...word]
+  return (
+    <div className="hero-word" style={{ '--len': chars.length }} aria-hidden="true">
+      <AnimatePresence mode="popLayout">
+        <motion.span className="hero-word-row" key={word}>
+          {chars.map((c, i) => <FlyingLetter key={i} char={c} index={i} count={chars.length} progress={progress} />)}
+        </motion.span>
+      </AnimatePresence>
+    </div>
+  )
+}
+
+function Hero({ products, onOpen }) {
+  const reduce = useReducedMotion()
+  const heroRef = useRef(null)
+  const [index, setIndex] = useState(0)
+  const [paused, setPaused] = useState(false)
+  const [holding, setHolding] = useState(false)
+  const progress = useMotionValue(0)
+  const still = useMotionValue(0)
+  const fill = useTransform(progress, v => `scaleX(${v})`)
+  const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] })
+  const plateY = useTransform(scrollYProgress, [0, 1], ['0%', '26%'])
+  const plateScale = useTransform(scrollYProgress, [0, 1], [1, 1.12])
+
+  const slides = useMemo(() => SLIDES.map(s => ({
+    ...s,
+    product: products?.find(p => p.slug === s.slug) || { _id: s.slug, slug: s.slug, name: s.word, category: s.category },
+  })), [products])
+  const slide = slides[index]
+  const running = !paused && !holding && !reduce
+
+  const go = useCallback(next => {
+    progress.set(0)
+    setIndex((next + slides.length) % slides.length)
+  }, [progress, slides.length])
+
+  // The timer runs on animation frames, so pausing and carrying on keeps its place
+  useAnimationFrame((_, delta) => {
+    if (!running) return
+    const next = progress.get() + delta / SLIDE_MS
+    if (next >= 1) go(index + 1)
+    else progress.set(next)
+  })
+
+  const price = slide.product.fromPrice ?? slide.product.price
+  const ingredients = ingredientsFor(slide.product)
+
+  return (
+    <section
+      className="hero"
+      ref={heroRef}
+      aria-labelledby="today-title"
+      aria-roledescription="carousel"
+    >
+      <div className="hero-stage">
+        <HeroWord word={slide.word} progress={reduce ? still : scrollYProgress} />
+        <motion.div className="hero-plate-wrap" style={reduce ? undefined : { y: plateY, scale: plateScale }}>
+          <AnimatePresence mode="popLayout">
+            <motion.div
+              key={slide.slug}
+              className="hero-plate-motion"
+              initial={{ opacity: 0, x: '35%', rotate: 50, scale: 0.82 }}
+              animate={{ opacity: 1, x: '0%', rotate: 0, scale: 1, transition: { type: 'spring', stiffness: 90, damping: 18 } }}
+              exit={{ opacity: 0, x: '-35%', rotate: -50, scale: 0.82, transition: { duration: 0.45, ease: [0.55, 0, 1, 0.45] } }}
+              onPointerEnter={() => setHolding(true)}
+              onPointerLeave={() => setHolding(false)}
+            >
+              <Plate product={slide.product} ingredients={ingredients} active insideToggle insideButton={false} className="hero-plate" eager burstSize={20} />
+            </motion.div>
+          </AnimatePresence>
+        </motion.div>
+      </div>
+
+      <div className="container hero-bar">
+        <div className="hero-intro">
+          <h2 id="today-title">Fresh from our kitchen</h2>
+          <p>Everything is baked for your order in small batches. {BAKERY.hours}.</p>
+          <Link to="/menu" className="btn btn-ghost-light">See the whole menu</Link>
+        </div>
+
+        <div
+          className="hero-slide"
+          role="group"
+          aria-roledescription="slide"
+          aria-label={`${index + 1} of ${slides.length}: ${slide.product.name}`}
+          aria-live={running ? 'off' : 'polite'}
+        >
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={slide.slug}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}
+            >
+              <p className="hero-slide-name">{slide.product.name}</p>
+              <p className="hero-slide-line">{slide.line}</p>
+              <div className="hero-slide-buy">
+                {price != null && <span className="hero-slide-price">from {formatPrice(price)}</span>}
+                <button type="button" className="btn btn-primary" onClick={() => onOpen(slide.product)} disabled={!products}>
+                  Order {slide.word.toLowerCase()}
+                </button>
+              </div>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+
+        <div
+          className="hero-controls"
+          onFocus={() => setHolding(true)}
+          onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setHolding(false) }}
+        >
+          <div className="hero-buttons">
+            <button type="button" className="round-button" onClick={() => go(index - 1)} aria-label="Previous bake">
+              <ChevronLeft size={22} strokeWidth={2} aria-hidden="true" />
+            </button>
+            {!reduce && (
+              <button type="button" className="round-button" onClick={() => setPaused(p => !p)} aria-label={paused ? 'Play' : 'Pause'} aria-pressed={paused}>
+                {paused ? <Play size={18} strokeWidth={2} aria-hidden="true" /> : <Pause size={18} strokeWidth={2} aria-hidden="true" />}
+              </button>
+            )}
+            <button type="button" className="round-button" onClick={() => go(index + 1)} aria-label="Next bake">
+              <ChevronRight size={22} strokeWidth={2} aria-hidden="true" />
+            </button>
+          </div>
+          <ol className="hero-steps">
+            {slides.map((s, i) => (
+              <li key={s.slug}>
+                <button
+                  type="button"
+                  className={`hero-step${i === index ? ' is-current' : ''}`}
+                  onClick={() => go(i)}
+                  aria-label={`Show ${s.product.name}`}
+                  aria-current={i === index ? 'true' : undefined}
+                >
+                  <span className="hero-step-bar">
+                    <motion.span className="hero-step-fill" style={i === index ? { transform: reduce ? 'scaleX(1)' : fill } : { transform: i < index ? 'scaleX(1)' : 'scaleX(0)' }} />
+                  </span>
+                  <span className="hero-step-name">{s.word}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/* ---------- celebrate with cake (butter layer) ---------- */
 
 const capitalise = text => (text ? text[0].toUpperCase() + text.slice(1) : '')
-
-// One row per flavour, one column per cake (bento box, 1 kg…), from the menu itself.
-// A cake with sizes shows its first size; the note below covers the bigger ones.
-const columnLabel = c => (c.sizes?.length ? c.sizes[0].label : capitalise(c.unitLabel))
 
 // "Also in 1.5 kg, 2 kg and 3 kg, priced by weight" when every size is the first one times its weight
 function sizesNote(c) {
@@ -124,39 +292,7 @@ function sizesNote(c) {
   const list = labels.length > 1 ? `${labels.slice(0, -1).join(', ')} and ${labels.at(-1)}` : labels[0]
   const twice = rest.find(s => (s.recipeScale || 1) === 2 * (first.recipeScale || 1))
   if (!byWeight) return `Also in ${list}.`
-  return `Also in ${list}, priced by weight${twice ? ` (${twice.label} costs twice the ${first.label} price)` : ''}.`
-}
-
-function CakePrices({ cakes }) {
-  const longest = [...cakes].sort((a, b) => b.flavours.length - a.flavours.length)
-  const flavours = [...new Set(longest.flatMap(c => c.flavours.map(f => f.label)))]
-  const notes = cakes.map(sizesNote).filter(Boolean)
-  return (
-    <>
-      <table className="cakes-prices">
-        <caption className="sr-only">Cake prices by flavour and size</caption>
-        <thead>
-          <tr>
-            <th scope="col">Flavour</th>
-            {cakes.map(c => <th scope="col" key={c._id}>{columnLabel(c)}</th>)}
-          </tr>
-        </thead>
-        <tbody>
-          {flavours.map(label => (
-            <tr key={label}>
-              <th scope="row">{label}</th>
-              {cakes.map(c => (
-                <td key={c._id}>
-                  {c.flavours.some(f => f.label === label) ? formatPrice(priceFor(c, c.sizes?.[0]?.label, label)) : '–'}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {notes.map(n => <p key={n} className="cakes-note">{n}</p>)}
-    </>
-  )
+  return `Prices are for ${first.label}. Also in ${list}, priced by weight${twice ? ` (${twice.label} costs twice as much)` : ''}.`
 }
 
 function CelebrationCakes({ cakes, meta, onDesign }) {
@@ -164,45 +300,64 @@ function CelebrationCakes({ cakes, meta, onDesign }) {
   const [candles, setCandles] = useState(0)
   const [chosenId, setChosenId] = useState(cakes[0]._id)
   const chosen = cakes.find(c => c._id === chosenId) || cakes[0]
+  const [flavour, setFlavour] = useState(chosen.flavours?.[0]?.label || '')
   const max = meta?.messageMax || 40
-  const notice = Math.max(0, ...cakes.map(c => c.minNoticeDays || 0))
-  // Cakes with flavours share one price table; a cake with only sizes keeps its own list
-  const tableCakes = cakes.filter(c => c.flavours?.length)
+  const notice = chosen.minNoticeDays || 0
+  const flavours = chosen.flavours || []
+  const activeFlavour = flavours.some(f => f.label === flavour) ? flavour : flavours[0]?.label
+  const firstSize = chosen.sizes?.[0]?.label
+  const note = sizesNote(chosen)
+  const photo = PHOTOS.cakes[0] ? { src: PHOTOS.cakes[0], alt: PHOTO_ALT.cakes[0] } : null
 
   return (
-    <section className="cakes" id="cakes" aria-labelledby="cakes-title">
-      <div className="container cakes-inner">
-        <div className="cakes-head">
-          <h2 id="cakes-title">Cakes for birthdays and anniversaries</h2>
-          <p>
-            Pick a size and flavour, then write a message for the top.
+    <section className="celebrate" id="cakes" aria-labelledby="cakes-title">
+      <ScrollWord text="Celebrate" from="10%" to="-34%" />
+      <div className="container celebrate-inner">
+        <div className="celebrate-copy">
+          <h2 id="cakes-title">Celebrate with cake</h2>
+          <p className="celebrate-lead">
+            Birthdays, anniversaries, a new job. Pick a cake and a flavour, then write what goes on top.
             {notice > 0 && ` Order ${notice === 1 ? 'a day' : `${notice} days`} ahead.`}
           </p>
 
-          {tableCakes.length > 0 ? (
-            <CakePrices cakes={tableCakes} />
-          ) : chosen.sizes?.length > 0 && (
-            <ul className="cakes-sizes" aria-label="Sizes and prices">
-              {chosen.sizes.map(s => (
-                <li key={s.label}><span>{s.label}</span><span>{formatPrice(s.price)}</span></li>
-              ))}
-            </ul>
+          {cakes.length > 1 && (
+            <fieldset className="opt-group celebrate-sizes">
+              <legend>Cake</legend>
+              <div className="opt-row">
+                {cakes.map(c => (
+                  <OptionButton key={c._id} selected={c._id === chosen._id} onClick={() => setChosenId(c._id)} layoutGroup="home-cake-size">
+                    <strong>{c.name}</strong>
+                    <small>{capitalise(c.unitLabel)}, from {formatPrice(c.fromPrice ?? c.price)}</small>
+                  </OptionButton>
+                ))}
+              </div>
+            </fieldset>
           )}
-        </div>
 
-        <Photo
-          className="cakes-photo"
-          src={PHOTOS.cakes[0]}
-          alt={PHOTO_ALT.cakes[0]}
-          fallback={<ProductArt product={chosen} />}
-        >
-          <CakeMessage text={message} candles={candles} photo={Boolean(PHOTOS.cakes[0] || productPhoto(chosen))} />
-        </Photo>
+          {flavours.length > 0 && (
+            <fieldset className="opt-group">
+              <legend>Flavour</legend>
+              <div className="flavour-grid">
+                {flavours.map(f => (
+                  <button
+                    key={f.label}
+                    type="button"
+                    className={`flavour-pill${f.label === activeFlavour ? ' is-selected' : ''}`}
+                    aria-pressed={f.label === activeFlavour}
+                    onClick={() => setFlavour(f.label)}
+                  >
+                    <span>{f.label}</span>
+                    <span className="flavour-price">{formatPrice(priceFor(chosen, firstSize, f.label))}</span>
+                  </button>
+                ))}
+              </div>
+              {note && <p className="celebrate-note">{note}</p>}
+            </fieldset>
+          )}
 
-        <div className="cakes-actions">
-          <div className="cakes-try">
+          <div className="celebrate-try">
             <label className="field">
-              <span>Try a message</span>
+              <span>Message on the cake</span>
               <input
                 className="input"
                 value={message}
@@ -217,85 +372,159 @@ function CelebrationCakes({ cakes, meta, onDesign }) {
             </div>
           </div>
 
-          {cakes.length > 1 && (
-            <fieldset className="opt-group cakes-size">
-              <legend>Size</legend>
-              <div className="opt-row">
-                {cakes.map(c => (
-                  <OptionButton key={c._id} selected={c._id === chosen._id} onClick={() => setChosenId(c._id)} layoutGroup="home-cake-size">
-                    <strong>{capitalise(c.unitLabel)}</strong>
-                    <small>from {formatPrice(c.fromPrice ?? c.price)}</small>
-                  </OptionButton>
-                ))}
-              </div>
-            </fieldset>
-          )}
-
-          <button type="button" className="btn btn-dark btn-large" onClick={() => onDesign(chosen, { message, candles })}>
+          <button type="button" className="btn btn-primary btn-large" onClick={() => onDesign(chosen, { message, candles, flavour: activeFlavour })}>
             Design your cake
           </button>
+        </div>
+
+        <div className="celebrate-plate-wrap">
+          <Plate
+            product={chosen}
+            photo={photo}
+            ingredients={ingredientsFor(chosen, activeFlavour)}
+            active
+            className="celebrate-plate"
+            burstSize={17}
+          >
+            <CakeMessage text={message} candles={candles} photo={Boolean(photo || productPhoto(chosen))} />
+          </Plate>
+          <IngredientTags items={ingredientsFor(chosen, activeFlavour)} active />
         </div>
       </div>
     </section>
   )
 }
 
-/* ---------- how your order is made: steps change as you scroll ---------- */
+/* ---------- how your order is made: the steps slide sideways as you scroll ---------- */
 
-function OrderChapters({ meta }) {
+function OrderSteps({ meta }) {
+  const reduce = useReducedMotion()
+  const sectionRef = useRef(null)
   const trackRef = useRef(null)
-  const [active, setActive] = useState(0)
-  const { scrollYProgress } = useScroll({ target: trackRef, offset: ['start start', 'end end'] })
+  const [distance, setDistance] = useState(0)
+  const [pinned, setPinned] = useState(false)
+  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start start', 'end end'] })
+  const x = useTransform(scrollYProgress, [0, 1], [0, -distance])
 
   const steps = useMemo(() => [
-    { title: 'You order', body: 'Pick your bakes and the day you need them. Cakes need a day’s notice.', art: 'Cookies' },
-    { title: 'We confirm', body: 'The baker checks your order against what’s in the kitchen and confirms it. Your order page updates straight away.', art: 'Brownies' },
-    { title: 'We bake it', body: 'Your order is baked for you in a small batch, not taken off a shelf.', art: 'Cupcakes' },
+    { title: 'You order', body: 'Pick your bakes and the day you need them. Cakes need a day’s notice.' },
+    { title: 'We confirm', body: 'The baker checks your order against what’s in the kitchen and confirms it. Your order page updates straight away.' },
+    { title: 'We bake it', body: 'Your order is baked for you in a small batch, not taken off a shelf.' },
     {
       title: 'Pickup or delivery',
       body: `Collect it from our kitchen, or have it delivered in your time slot${meta ? ` for ${formatPrice(meta.deliveryFee)}` : ''}. Pay by cash or UPI when you get it.`,
-      art: 'Cakes',
     },
   ], [meta])
 
-  useMotionValueEvent(scrollYProgress, 'change', v => {
-    setActive(Math.min(steps.length - 1, Math.max(0, Math.floor(v * steps.length * 0.999))))
-  })
+  // Only wide screens pin the section and slide the row; phones swipe it instead
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 961px)')
+    const measure = () => {
+      const on = mq.matches && !reduce
+      setPinned(on)
+      if (on && trackRef.current) setDistance(Math.max(0, trackRef.current.scrollWidth - window.innerWidth))
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    mq.addEventListener('change', measure)
+    return () => { window.removeEventListener('resize', measure); mq.removeEventListener('change', measure) }
+  }, [reduce])
 
   return (
-    <section className="chapters" id="how-we-bake" aria-labelledby="chapters-title">
-      <div className="chapters-track" ref={trackRef}>
-        <div className="container chapters-sticky">
-          <div className="chapters-copy">
-            <h2 id="chapters-title">How your order is made</h2>
-            <ol className="chapter-list">
-              {steps.map((s, i) => (
-                <li key={s.title} className={`chapter${i === active ? ' is-active' : ''}`} aria-current={i === active ? 'step' : undefined}>
-                  <span className="chapter-number" aria-hidden="true">{i + 1}</span>
-                  <h3>{s.title}</h3>
-                  <div className="chapter-body">
-                    <div>
-                      <p>{s.body}</p>
-                      <Photo className="chapter-inline-photo" src={PHOTOS.process[i]} alt={PHOTO_ALT.process[i]} fallback={art(s.art)} />
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </div>
-          <div className="chapters-photos" aria-hidden="true">
-            {steps.map((s, i) => (
-              <Photo
-                key={s.title}
-                className={`chapter-photo${i === active ? ' is-active' : ''}`}
-                src={PHOTOS.process[i]}
-                alt=""
-                fallback={art(s.art)}
-              />
-            ))}
-          </div>
+    <section
+      ref={sectionRef}
+      className={`steps${pinned ? ' is-pinned' : ''}`}
+      id="how-we-bake"
+      aria-labelledby="steps-title"
+      style={pinned ? { height: `calc(100svh + ${distance}px)` } : undefined}
+    >
+      <div className="steps-sticky">
+        <motion.ol ref={trackRef} className="steps-track" style={pinned ? { x } : undefined}>
+          <li className="steps-intro">
+            <h2 id="steps-title">How your order is made</h2>
+            <p>From your phone to your table in four steps.</p>
+          </li>
+          {steps.map((s, i) => (
+            <li key={s.title} className="step-card">
+              <div className="step-photo">
+                <Photo src={PHOTOS.process[i]} alt={PHOTO_ALT.process[i]} fallback={art('Cakes')} />
+                <span className="step-number" aria-hidden="true">{i + 1}</span>
+              </div>
+              <h3><span className="sr-only">Step {i + 1}: </span>{s.title}</h3>
+              <p>{s.body}</p>
+            </li>
+          ))}
+        </motion.ol>
+      </div>
+    </section>
+  )
+}
+
+/* ---------- what customers say: real reviews only, hidden until there are a few ---------- */
+
+const shortName = name => {
+  const [first, last] = (name || '').trim().split(/\s+/)
+  return last ? `${first} ${last[0]}.` : first || 'A customer'
+}
+
+function CustomerWords({ products }) {
+  const [reviews, setReviews] = useState([])
+  useEffect(() => {
+    if (!products?.length) return
+    let live = true
+    Promise.all(products.map(p => getReviews(p._id).then(list => list.map(r => ({ ...r, productName: p.name }))).catch(() => [])))
+      .then(lists => {
+        if (!live) return
+        const good = lists.flat().filter(r => r.rating >= 4 && r.comment?.trim().length > 8)
+        setReviews(good.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 12))
+      })
+    return () => { live = false }
+  }, [products])
+
+  if (reviews.length < 3) return null
+  return <WordsRail reviews={reviews} />
+}
+
+// Big quote cards in a row you can swipe, or move with the arrows
+function WordsRail({ reviews }) {
+  const trackRef = useRef(null)
+  const [edge, setEdge] = useState({ start: true, end: false })
+  const update = useCallback(() => {
+    const el = trackRef.current
+    if (!el) return
+    setEdge({ start: el.scrollLeft < 8, end: el.scrollLeft + el.clientWidth > el.scrollWidth - 8 })
+  }, [])
+  useEffect(() => { update() }, [reviews, update])
+  const move = dir => {
+    const el = trackRef.current
+    const card = el?.querySelector('.word-card')
+    if (!el || !card) return
+    el.scrollBy({ left: dir * (card.offsetWidth + 32), behavior: 'smooth' })
+  }
+  return (
+    <section className="words" aria-labelledby="words-title">
+      <div className="container words-head">
+        <h2 id="words-title">What people say</h2>
+        <div className="words-arrows">
+          <button type="button" className="arrow-button" onClick={() => move(-1)} disabled={edge.start} aria-label="Previous reviews">
+            <ArrowLeft size={22} strokeWidth={2.25} aria-hidden="true" />
+          </button>
+          <button type="button" className="arrow-button" onClick={() => move(1)} disabled={edge.end} aria-label="More reviews">
+            <ArrowRight size={22} strokeWidth={2.25} aria-hidden="true" />
+          </button>
         </div>
       </div>
+      <ul className="words-track" ref={trackRef} onScroll={update}>
+        {reviews.map((r, i) => (
+          <li key={r._id} className={`word-card${i % 2 ? ' is-caramel' : ''}`}>
+            <svg className="word-quote" viewBox="0 0 56 40" aria-hidden="true" focusable="false">
+              <path d="M24 0C10 3 1 13 1 26c0 8 5 14 12 14 6 0 11-5 11-11s-4-10-10-11c1-6 5-10 12-12ZM55 0C41 3 32 13 32 26c0 8 5 14 12 14 6 0 11-5 11-11s-4-10-10-11c1-6 5-10 12-12Z" fill="currentColor" />
+            </svg>
+            <blockquote>{r.comment}</blockquote>
+            <p className="word-by"><Stars value={r.rating} size={15} /> {shortName(r.userName)}, on {r.productName}</p>
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }
@@ -305,50 +534,61 @@ function OrderChapters({ meta }) {
 function Visit({ meta }) {
   const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(BAKERY.landmark)}`
   const phone = BAKERY.phone.replace(/\s/g, '')
+  const whatsapp = `https://wa.me/${phone.replace(/\D/g, '')}`
+  const slots = meta?.slots?.later || []
+  const placeName = BAKERY.landmark.split(',')[0]
   return (
-    <section className="container section" id="visit" aria-labelledby="visit-title">
-      <h2 id="visit-title">Pickup and delivery</h2>
-      <a className="visit-place" href={mapUrl} target="_blank" rel="noreferrer">
-        <MapPin className="visit-place-pin" size={40} strokeWidth={1.25} aria-hidden="true" />
-        <span>{BAKERY.landmark}</span>
-      </a>
-      <div className="visit-grid">
-        <div className="visit-panel">
-          <div className="visit-cols">
-            <div className="visit-item">
-              <Store className="visit-icon" size={22} strokeWidth={1.5} aria-hidden="true" />
-              <h3>Pickup</h3>
-              <p>{BAKERY.pickupAddress}. Free.</p>
-            </div>
-            <div className="visit-item">
-              <Truck className="visit-icon" size={22} strokeWidth={1.5} aria-hidden="true" />
-              <h3>Delivery</h3>
-              <p>Anywhere in {TOWN}{meta ? ` for ${formatPrice(meta.deliveryFee)}` : ''}.</p>
-            </div>
-            <div className="visit-item">
-              <CalendarClock className="visit-icon" size={22} strokeWidth={1.5} aria-hidden="true" />
-              <h3>Time slots</h3>
-              <ul className="visit-slots">
-                {(meta?.slots?.later || []).map(s => <li key={s.id}>{s.label}</li>)}
-              </ul>
-            </div>
-            <div className="visit-item">
-              <Clock className="visit-icon" size={22} strokeWidth={1.5} aria-hidden="true" />
-              <h3>Orders</h3>
-              <p>{BAKERY.hours}</p>
-            </div>
-          </div>
-          <div className="visit-actions">
-            <a className="btn" href={`tel:${phone}`}><Phone size={18} strokeWidth={1.75} aria-hidden="true" />Call {BAKERY.phone}</a>
-          </div>
+    <section className="visit" id="visit" aria-labelledby="visit-title">
+      <div className="container">
+        <h2 id="visit-title" className="visit-statement">
+          Pick it up near
+          <span className="inline-plate" aria-hidden="true"><img src={PHOTOS.process[3] || PHOTOS.hero} alt="" loading="lazy" /></span>
+          {placeName}, or we bring it
+          <span className="inline-plate" aria-hidden="true"><img src={PHOTOS.visit || PHOTOS.hero} alt="" loading="lazy" /></span>
+          anywhere in {TOWN}.
+        </h2>
+
+        <ul className="visit-tiles">
+          <li className="visit-tile">
+            <Store className="visit-icon" size={26} strokeWidth={1.75} aria-hidden="true" />
+            <strong>Free</strong>
+            <h3>Pickup</h3>
+            <p>{BAKERY.pickupAddress}.</p>
+          </li>
+          <li className="visit-tile">
+            <Truck className="visit-icon" size={26} strokeWidth={1.75} aria-hidden="true" />
+            <strong>{meta ? formatPrice(meta.deliveryFee) : 'Delivery'}</strong>
+            <h3>Delivery</h3>
+            <p>Anywhere in {TOWN}, in the time slot you pick.</p>
+          </li>
+          <li className="visit-tile">
+            <CalendarClock className="visit-icon" size={26} strokeWidth={1.75} aria-hidden="true" />
+            <strong>{slots.length || 3} slots</strong>
+            <h3>Time slots</h3>
+            <ul className="visit-slots">
+              {slots.map(s => <li key={s.id}>{s.label}</li>)}
+            </ul>
+          </li>
+          <li className="visit-tile">
+            <Clock className="visit-icon" size={26} strokeWidth={1.75} aria-hidden="true" />
+            <strong>Every day</strong>
+            <h3>Orders</h3>
+            <p>{BAKERY.hours}.</p>
+          </li>
+        </ul>
+
+        <div className="visit-actions">
+          <a className="btn btn-primary btn-large" href={whatsapp} target="_blank" rel="noreferrer"><MessageCircle size={19} strokeWidth={2} aria-hidden="true" />WhatsApp us</a>
+          <a className="btn btn-large" href={`tel:${phone}`}><Phone size={18} strokeWidth={2} aria-hidden="true" />Call {BAKERY.phone}</a>
+          <a className="btn btn-large" href={mapUrl} target="_blank" rel="noreferrer"><MapPin size={18} strokeWidth={2} aria-hidden="true" />Directions</a>
         </div>
-        <Photo className="visit-photo" src={PHOTOS.visit} alt={PHOTO_ALT.visit} fallback={art('Cakes')} />
       </div>
     </section>
   )
 }
 
 /* ---------- page ---------- */
+
 
 export default function Home() {
   const [products, setProducts] = useState(null)
@@ -361,40 +601,54 @@ export default function Home() {
     getProducts().then(setProducts).catch(() => setError(true))
   }, [])
 
-  // One row of bakes: those with real photos first, then the owner's featured picks
-  const featured = useMemo(() => {
+  // The counter: bakes with real photos first, then the owner's featured picks.
+  // Items shown per flavour take turns, so six cards show six different bakes.
+  const counter = useMemo(() => {
     if (!products) return null
     const score = p => (productPhoto(p) ? 2 : 0) + (p.isFeatured ? 1 : 0)
-    return [...products].sort((a, b) => score(b) - score(a)).slice(0, 4)
+    const sorted = [...products].sort((a, b) => score(b) - score(a))
+    const groups = sorted.map(p => menuEntries([p]))
+    const out = []
+    for (let round = 0; out.length < 6 && groups.some(g => g[round]); round++) {
+      for (const g of groups) if (g[round] && out.length < 6) out.push(g[round])
+    }
+    return out
   }, [products])
   const cakes = useMemo(() => products?.filter(p => p.customizable && p.category === 'Cakes') || [], [products])
 
   return (
     <>
-      <Hero onDesignCake={() => document.getElementById(cakes.length ? 'cakes' : 'counter-title')?.scrollIntoView({ behavior: 'smooth' })} />
+      <Intro />
 
-      <section className="container section" aria-labelledby="counter-title">
-        <div className="section-head">
-          <h2 id="counter-title">From the counter</h2>
-          <div className="section-head-side">
-            <p>Most bakes are ready the same day.</p>
-            <Link to="/menu" className="text-link arrow-link">Full menu<ArrowRight size={17} strokeWidth={2} aria-hidden="true" /></Link>
+      <Hero products={products} onOpen={p => sheet.open(p)} />
+
+      <section className="counter" aria-labelledby="counter-title">
+        <ScrollWord text="Baked to order" />
+        <div className="container counter-inner">
+          <div className="section-head">
+            <h2 id="counter-title">On the counter</h2>
+            <div className="section-head-side">
+              <p>See what goes into each bake. Most are ready the same day.</p>
+              <Link to="/menu" className="text-link arrow-link">Full menu<ArrowRight size={17} strokeWidth={2} aria-hidden="true" /></Link>
+            </div>
           </div>
+          {error && <p className="notice notice-bad">The menu could not be loaded. Refresh the page to try again.</p>}
+          {!counter && !error && <SkeletonGrid count={6} />}
+          {counter && (
+            <div className="product-grid counter-grid">
+              {counter.map(({ key, product: p, ...flavourCard }) => (
+                <ProductCard key={key} product={p} availability={availability} onOpen={sheet.open} {...flavourCard} />
+              ))}
+            </div>
+          )}
         </div>
-        {error && <p className="notice notice-bad">The menu could not be loaded. Refresh the page to try again.</p>}
-        {!featured && !error && <SkeletonGrid count={4} />}
-        {featured && (
-          <div className="product-grid">
-            {featured.map(p => (
-              <ProductCard key={p._id} product={p} availability={availability} onOpen={sheet.open} />
-            ))}
-          </div>
-        )}
       </section>
 
       {cakes.length > 0 && <CelebrationCakes cakes={cakes} meta={meta} onDesign={(cake, opts) => sheet.open(cake, opts)} />}
 
-      <OrderChapters meta={meta} />
+      <OrderSteps meta={meta} />
+
+      <CustomerWords products={products} />
 
       <Visit meta={meta} />
 

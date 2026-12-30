@@ -1,13 +1,31 @@
-import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { Search, X } from 'lucide-react'
 import { errorMessage, getProducts } from '../api/client'
 import ProductCard from '../components/ProductCard'
 import ProductSheet from '../components/ProductSheet'
 import { SkeletonGrid } from '../components/Motion'
+import ScrollWord from '../components/ScrollWord'
+import { Ribbon } from '../components/Marquee'
 import { useAvailability, useMeta } from '../hooks/useBakeryData'
 import { useProductSheet } from '../hooks/useProductSheet'
+import { flavourCards, menuEntries } from '../menuCards'
+
+// A word for each kind of bake, set huge behind its section
+const SECTION_WORDS = { Cakes: 'Celebrate', Brownies: 'Fudgy', Cookies: 'Chewy', Cupcakes: 'Frosted', 'Dream Cake': 'Spoonable' }
+
+// One card per item, or per flavour for items with flavour photos. A search for a
+// flavour ("walnut") keeps just the cards that name it.
+function cardsFor(items, q) {
+  const entries = menuEntries(items)
+  if (!q) return entries
+  return entries.filter(e => {
+    if (!e.flavour) return true
+    const named = entries.filter(x => x.product === e.product && x.name.toLowerCase().includes(q))
+    return !named.length || named.includes(e)
+  })
+}
 
 export default function Menu() {
   const [params, setParams] = useSearchParams()
@@ -18,6 +36,10 @@ export default function Menu() {
   const meta = useMeta()
   const availability = useAvailability()
   const sheet = useProductSheet(products)
+  const searchRef = useRef(null)
+  const { hash } = useLocation()
+  // The search icon in the nav comes here as /menu#search
+  useEffect(() => { if (hash === '#search') searchRef.current?.focus({ preventScroll: true }) }, [hash])
 
   // The menu is small, so load it once and filter in the browser.
   // That's what lets cards slide into place when you switch category.
@@ -43,15 +65,22 @@ export default function Menu() {
   // "Everything" shows a section per category; a chosen category or a search shows one grid
   const sections = useMemo(() => {
     if (!visible?.length) return null
-    if (category || query.trim()) return [{ name: null, items: visible }]
+    const q = query.trim().toLowerCase()
+    if (category || q) return [{ name: null, items: visible, cards: cardsFor(visible, q) }]
     const out = []
     for (const p of visible) {
       const last = out[out.length - 1]
       if (last?.name === p.category) last.items.push(p)
       else out.push({ name: p.category, items: [p] })
     }
-    return out
+    return out.map(s => ({ ...s, cards: cardsFor(s.items, '') }))
   }, [visible, category, query])
+
+  // Chips only for kinds of bake that are on the menu right now
+  const categories = useMemo(() => {
+    const all = meta?.categories || []
+    return products ? all.filter(c => products.some(p => p.category === c)) : all
+  }, [meta, products])
 
   function chooseCategory(c) {
     const next = new URLSearchParams(params)
@@ -61,12 +90,14 @@ export default function Menu() {
   }
 
   return (
-    <div className="container page">
-      <div className="page-head">
-        <h1>Menu</h1>
-        <div className="search">
+    <div className="page menu-page">
+      <div className="container">
+      <div className="page-head menu-head">
+        <h1>The menu</h1>
+        <div className="search" id="search">
           <Search className="search-icon" size={19} strokeWidth={1.75} aria-hidden="true" />
           <input
+            ref={searchRef}
             type="search"
             className="input search-input"
             placeholder="Search cakes, brownies, cookies…"
@@ -84,8 +115,11 @@ export default function Menu() {
         </div>
       </div>
 
+      </div>
+      <Ribbon words={['Order a day ahead for cakes', 'Brownies, cookies and bowl cakes the same day', 'Pickup or delivery', 'Pay by cash or UPI']} className="ribbon-thin" speed={52} />
+      <div className="container">
       <div className="chips" role="tablist" aria-label="Categories">
-        {['', ...(meta?.categories || [])].map(c => {
+        {['', ...categories].map(c => {
           const active = category === c
           return (
             <button
@@ -125,12 +159,13 @@ export default function Menu() {
           className={section.name ? 'menu-section' : undefined}
           aria-labelledby={section.name ? `menu-${section.name}` : undefined}
         >
+          {section.name && <ScrollWord text={SECTION_WORDS[section.name] || section.name} from="18%" to="-30%" className="menu-word" />}
           {section.name && <h2 id={`menu-${section.name}`} className="menu-section-title">{section.name}</h2>}
           <motion.div className="product-grid" layout>
             <AnimatePresence mode="popLayout">
-              {section.items.map(p => (
+              {section.cards.map(({ key, product: p, ...flavourCard }) => (
                 <motion.div
-                  key={p._id}
+                  key={key}
                   layout
                   // Switching category is done often, so no stagger: cards fade in together
                   // while the ones that stay slide into their new places
@@ -139,15 +174,32 @@ export default function Menu() {
                   exit={{ opacity: 0, transition: { duration: 0.15 } }}
                   transition={{ duration: 0.2, ease: 'easeOut', layout: { type: 'spring', duration: 0.4, bounce: 0 } }}
                 >
-                  <ProductCard product={p} availability={availability} onOpen={sheet.open} />
+                  <ProductCard product={p} availability={availability} onOpen={sheet.open} {...flavourCard} />
                 </motion.div>
               ))}
             </AnimatePresence>
           </motion.div>
+          {section.items.map(p => {
+            // Flavours with no photo of their own are still on the menu
+            const others = flavourCards(p)?.others
+            if (!others?.length) return null
+            return (
+              <p key={p._id} className="menu-also">
+                {p.name} also come{p.name.endsWith('s') ? '' : 's'} in{' '}
+                {others.map((f, i) => (
+                  <span key={f}>
+                    {i > 0 && (i === others.length - 1 ? ' and ' : ', ')}
+                    <button type="button" className="text-link" onClick={() => sheet.open(p, { flavour: f })}>{f}</button>
+                  </span>
+                ))}.
+              </p>
+            )
+          })}
         </section>
       ))}
 
-      <ProductSheet product={sheet.selected} onClose={sheet.close} />
+      </div>
+      <ProductSheet product={sheet.selected} initialOptions={sheet.initialOptions} onClose={sheet.close} />
     </div>
   )
 }

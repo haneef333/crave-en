@@ -44,7 +44,7 @@ It works together with the [Smart Inventory System](https://github.com/haneef333
 
 **Ordering**
 - Menu with categories, search, quick-view sheets and star ratings
-- **The bakery's real menu,** in sections for cakes, brownies, cookies, cupcakes and dream cake. Bento cakes come in classic and indulgent flavours; cakes come in 1 to 3 kg and are priced by weight (a flavour's extra is per kg, so 2 kg Ferrero Rocher is twice the 1 kg price)
+- **The bakery's real menu,** only the bakes in its photos: bento cake, cake, customized cake, bowl cake, cheesecake, dream cake, brownies and cookies. Brownies, cookies and cheesecake show one card per flavour ("Nutella brownie", "Red velvet cookie"), and pointing at a bake shows it broken open. Cakes come in 1 to 3 kg and are priced by weight (a flavour's extra is per kg, so 2 kg Ferrero Rocher is twice the 1 kg price)
 - **Celebration cakes:** size, flavour, occasion (birthday, anniversary…), message on the cake with a live preview on the picture, candles, and a reference photo upload. Eggless pricing is supported too, for items that offer it
 - Cart that keeps each combination separate (a chocolate bento and a Ferrero Rocher bento are two lines)
 - Checkout with pickup or delivery, needed-by date (respects each item's notice period), **time slots** (slots closing within 2 hours can't be booked), notes, and cash or UPI on collection
@@ -61,7 +61,7 @@ It works together with the [Smart Inventory System](https://github.com/haneef333
 - Email + password (bcrypt, JWT), **Continue with Google**, and **forgot password** by email (one-time, 30-minute link; only a hash of the token is stored)
 
 **Look and feel** (reasons in [docs/DESIGN.md](docs/DESIGN.md))
-- A plaster-and-rose visual identity (Newsreader and Hanken Grotesk, chocolate ink, one deep rose accent, Lucide line icons), designed with the taste-skill bakery rules and Vercel's Web Interface Guidelines
+- The Icing look: one off-white page, a white nav bar, big Archivo Black capitals, arch-topped photos that keep sliding past, bakes on round plates with their ingredients flying in, a carousel that moves on to the next bake by itself, and big words that slide behind the bakes as you scroll (see docs/DESIGN.md)
 - Motion only where it helps (Framer Motion): a one-time hero reveal, a "how your order is made" story that changes as you scroll, a live message preview on the cake, the photo growing from the card into the quick view, the add-to-cart flight, the price counting as you choose options, and a live order tracker. Respects "reduce motion".
 - Photo slots for the bakery's own photos (`client/src/photos.js`). Until a photo is added, a drawn bake fills its place.
 - **Installable app (PWA):** add to home screen; loads instantly on repeat visits. Orders and stock always come fresh from the server.

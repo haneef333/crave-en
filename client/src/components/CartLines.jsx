@@ -29,7 +29,7 @@ export default function CartLines({ compact = false, onNavigate }) {
               transition={{ type: 'spring', stiffness: 380, damping: 32 }}
             >
               <Link to={`/menu/${line.slug}`} className="cart-thumb" tabIndex={-1} aria-hidden="true" onClick={onNavigate}>
-                <ProductArt product={line} />
+                <ProductArt product={line} flavour={line.options?.flavour} />
               </Link>
               <div className="cart-line-info">
                 <Link to={`/menu/${line.slug}`} className="cart-line-name" onClick={onNavigate}>{line.name}</Link>

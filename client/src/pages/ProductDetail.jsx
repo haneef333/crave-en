@@ -1,14 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { errorMessage, getProduct } from '../api/client'
-import ProductArt, { productPhoto } from '../components/ProductArt'
+import { productPhoto } from '../components/ProductArt'
+import Plate from '../components/Plate'
+import { IngredientTags, ingredientsFor } from '../components/Ingredients'
 import ProductInfo from '../components/ProductInfo'
 import CakeMessage from '../components/CakeMessage'
+import { platePhotoFor } from '../menuCards'
 
 export default function ProductDetail() {
   const { slug } = useParams()
+  // A flavour chosen on the card it came from (e.g. "Walnut brownie")
+  const initialOptions = useLocation().state?.initialOptions
   const [product, setProduct] = useState(null)
   const [error, setError] = useState('')
   const artRef = useRef(null)
@@ -57,10 +62,21 @@ export default function ProductDetail() {
           transition={{ duration: 0.3 }}
           className="sheet-art-wrap"
         >
-          <ProductArt product={product} className="product-art-large" artRef={artRef} eager />
-          {product.customizable && <CakeMessage text={options.message} candles={options.candles} photo={Boolean(productPhoto(product))} />}
+          <Plate
+            product={product}
+            {...platePhotoFor(product, options.flavour)}
+            insideToggle
+            ingredients={ingredientsFor(product, options.flavour)}
+            active
+            artRef={artRef}
+            className="sheet-plate product-plate-large"
+            eager
+          >
+            {product.customizable && <CakeMessage text={options.message} candles={options.candles} photo={Boolean(productPhoto(product))} />}
+          </Plate>
+          <IngredientTags items={ingredientsFor(product, options.flavour)} active />
         </motion.div>
-        <ProductInfo product={product} artRef={artRef} onOptionsChange={onOptionsChange} />
+        <ProductInfo product={product} artRef={artRef} onOptionsChange={onOptionsChange} initialOptions={initialOptions} />
       </div>
     </div>
   )

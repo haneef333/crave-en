@@ -15,7 +15,7 @@ import { celebrationLabel, variantLabel } from '../pricing'
 import { assetUrl } from '../utils'
 import { formatDate, formatDateTime, formatPrice } from '../utils'
 
-const BRAND_COLOURS = ['#9a3c4c', '#2c2325', '#d9a3ac', '#ebe0d9', '#c9707e']
+const BRAND_COLOURS = ['#a4501f', '#241510', '#d9a066', '#e98aa0', '#6b5649']
 
 function fireConfetti() {
   const base = { particleCount: 70, spread: 70, startVelocity: 48, colors: BRAND_COLOURS, disableForReducedMotion: true, scalar: 1.1 }

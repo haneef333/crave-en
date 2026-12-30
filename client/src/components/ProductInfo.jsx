@@ -16,10 +16,13 @@ import { remainingFor, useAvailability } from '../hooks/useBakeryData'
 import { defaultOptions, hasOptions, unitPriceFor, variantLabel } from '../pricing'
 import { noticeLabel } from '../utils'
 
-// Only the celebration details can be carried over (message and candles), and only on cakes that take them
+// Choices made before the sheet opened: the flavour (e.g. from a "Nutella brownie" card)
+// on any item, and the message and candles only on cakes that take them
 function withStarter(product, starter) {
   const opts = defaultOptions(product)
-  if (!product.customizable || !starter) return opts
+  if (!starter) return opts
+  if (product.flavours?.some(f => f.label === starter.flavour)) opts.flavour = starter.flavour
+  if (!product.customizable) return opts
   if (typeof starter.message === 'string' && starter.message.trim()) opts.message = starter.message.slice(0, 40)
   if (Number.isInteger(starter.candles) && starter.candles > 0) opts.candles = Math.min(starter.candles, 20)
   return opts
@@ -53,7 +56,7 @@ export default function ProductInfo({ product, artRef, headingLevel = 'h1', onAd
   const Heading = motion[headingLevel]
 
   function addToCart() {
-    fly(artRef?.current, product)
+    fly(artRef?.current, product, options.flavour)
     add(product, qty, options)
     const variant = variantLabel(options)
     toast(`Added ${qty} × ${product.name}${variant ? ` (${variant})` : ''}`)

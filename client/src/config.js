@@ -2,14 +2,16 @@
 export const BAKERY = {
   name: 'Crave En',
   tagline: 'Home bakery in Hosapete',
+  slogan: 'Where your cravings end', // from the logo
   intro:
-    'Cakes, dream cakes, brownies, cookies and cupcakes, baked in small batches in our home kitchen. Order a day ahead for cakes; most other bakes can be ready the same day.',
+    'Cakes, dream cakes, cheesecakes, brownies and cookies, baked in small batches in our home kitchen. Order a day ahead for cakes; most other bakes can be ready the same day.',
   city: 'Hosapete, Karnataka',
   cityLocal: 'ಹೊಸಪೇಟೆ', // Hosapete in Kannada, shown in the footer
   landmark: 'Basaveshwara Circle, Hosapete', // set large on the home page, linked to the map
   pickupAddress: 'Pickup from our home kitchen, near Basaveshwara Circle, Hosapete',
   phone: '+91 90000 00000',
   hours: 'Orders open 8 am – 8 pm, every day',
+  instagram: '', // the bakery's Instagram link, e.g. 'https://www.instagram.com/your_page'; shown in the footer when set
 }
 
 export const STATUS_LABELS = {
