@@ -122,6 +122,30 @@ function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
   const { pathname, hash, search } = useLocation()
   const here = pathname + search
+  const isHome = pathname === '/'
+  const headerRef = useRef(null)
+  // On the home page the nav floats, see-through, over the opening photos, and turns
+  // into the white bar once you scroll past them
+  const [over, setOver] = useState(() => isHome && typeof window !== 'undefined' && window.scrollY < 200)
+  useEffect(() => {
+    if (!isHome) { setOver(false); return undefined }
+    let frame = 0
+    const check = () => {
+      frame = 0
+      const cover = document.querySelector('.cover')
+      const limit = (cover?.offsetHeight || window.innerHeight) - (headerRef.current?.offsetHeight || 96)
+      setOver(window.scrollY < limit)
+    }
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(check) }
+    check()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+      cancelAnimationFrame(frame)
+    }
+  }, [isHome])
 
   // Close the phone menu whenever the page changes
   useEffect(() => { setMenuOpen(false) }, [pathname, hash])
@@ -138,7 +162,7 @@ function Navbar() {
   )
 
   return (
-    <header className="site-header">
+    <header ref={headerRef} className={`site-header${isHome ? ' is-home' : ''}${over && !menuOpen ? ' is-over' : ''}`}>
       <div className="header-inner">
         <Link to="/" className="brand" aria-label={`${BAKERY.name}, home`}>
           <Logo className="logo-header" />

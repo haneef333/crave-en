@@ -34,7 +34,8 @@ export function productInside(product) {
 // `src` and `alt` show a different photo (e.g. one flavour); `inside` is that bake
 // broken open, faded in on top while `showInside` is true.
 export default function ProductArt({ product, className = '', eager = false, plate, layoutId, artRef, radius, src, alt, inside, showInside = false, flavour }) {
-  const [imageFailed, setImageFailed] = useState(false)
+  // Photos that failed to load; the next one in line is tried before the drawn icon
+  const [failed, setFailed] = useState(() => new Set())
   const style = {
     ...(plate ? { background: plate } : {}),
     ...(radius !== undefined ? { borderRadius: radius } : {}),
@@ -42,9 +43,9 @@ export default function ProductArt({ product, className = '', eager = false, pla
   const Wrapper = layoutId ? motion.div : 'div'
   const wrapperProps = layoutId ? { layoutId, transition: { type: 'spring', stiffness: 260, damping: 30 } } : {}
 
-  const photo = src || productPhoto(product, flavour)
+  const photo = [src, productPhoto(product, flavour), productPhoto(product)].find(p => p && !failed.has(p))
   const insidePhoto = inside === undefined ? (src || flavour ? null : productInside(product)) : inside
-  if (photo && !imageFailed) {
+  if (photo) {
     return (
       <Wrapper ref={artRef} className={`product-art ${insidePhoto && showInside ? 'show-inside ' : ''}${className}`} style={style} {...wrapperProps}>
         <img
@@ -55,7 +56,7 @@ export default function ProductArt({ product, className = '', eager = false, pla
           height="900"
           loading={eager ? 'eager' : 'lazy'}
           decoding="async"
-          onError={() => setImageFailed(true)}
+          onError={() => setFailed(prev => new Set(prev).add(photo))}
         />
         {insidePhoto && (
           <img className="art-inside" src={insidePhoto} alt="" width="900" height="900" loading={eager ? 'eager' : 'lazy'} decoding="async" />

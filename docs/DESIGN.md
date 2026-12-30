@@ -16,6 +16,7 @@ One background, one ink, one accent.
 | Dark chocolate | `#241510` | Text and buttons (16:1 on icing) |
 | Cocoa milk | `#6b5649` | Labels and meta (6.3:1) |
 | Caramel | `#a4501f` | The big word in the bake carousel, every other quote card, stars, the cart count (5.2:1 with icing) |
+| Butter | `#f4c34f` | Only the "Order now" sticker on the opening screen |
 | Faint | `#ebe5da` | The huge words that slide behind sections |
 
 Buttons are dark chocolate pills. Caramel is the only colour besides the photos; keep it for small things.
@@ -47,13 +48,14 @@ The official logo (CRAVE EN, with a whisk and a cupcake inside the A, and "Where
 
 ## The home page, top to bottom
 
-1. **The slogan with photos sliding past.** "Where your cravings end" is set as big as the screen allows. Under it, arch-topped photos, tall and short in turn, slide past without stopping. A small drawing comes after every second photo: the whisk from the logo, a bitten cookie, a brownie stack, a bowl cake (`components/Doodles.jsx`). As you scroll, the letters fly up and apart and the photos rise over them.
-2. **Fresh from our kitchen.** One bake at a time on a plate, its name huge in caramel behind it. It moves on every 4.8 s, and you can go back, forward, pause or jump to any bake. Point at the plate to see the bake broken open.
-3. **On the counter.** Six bakes on plates.
-4. **Celebrate with cake.** Pick a cake and a flavour and type a message to see it on the cake. "Design your cake" opens it with those choices filled in.
-5. **How your order is made.** Four arch-topped photos. On a laptop the row slides sideways as you scroll; phones swipe.
-6. **What people say.** Big rounded quote cards, chocolate and caramel in turn, with round arrow buttons. Only real reviews (4 or 5 stars with a comment) are shown, and the section stays hidden until there are three.
-7. **Pickup and delivery**, then the footer.
+1. **The opening screen.** The whole first screen is bakes, with "Where your cravings end" huge and white in the bottom left and a round butter-yellow "Order now" sticker that sways gently and opens the menu. The nav floats over it, see-through with white text, and turns into the white bar once you scroll past. The background is a wall of bake photos in tilted rows drifting slowly in turns (`PhotoWall` in `components/Marquee.jsx`), darkened at the top and bottom so the text reads. To use one wide photo instead, like a table of bakes seen from above, put it in `client/public/photos/home/` and set `PHOTOS.cover` in `photos.js`. On phones the slogan stacks one word per line so it can be bigger.
+2. **Baked to order in Hosapete, with photos sliding past.** The heading is set as big as the screen allows. Under it, arch-topped photos, tall and short in turn, slide past without stopping. A small drawing comes after every second photo: the whisk from the logo, a bitten cookie, a brownie stack, a bowl cake (`components/Doodles.jsx`). As you scroll, the letters fly up and apart and the photos rise over them.
+3. **Fresh from our kitchen.** One bake at a time on a plate, its name huge in caramel behind it. It moves on every 4.8 s, and you can go back, forward, pause or jump to any bake. Point at the plate to see the bake broken open.
+4. **On the counter.** Six bakes on plates.
+5. **Celebrate with cake.** Pick a cake and a flavour and type a message to see it on the cake. "Design your cake" opens it with those choices filled in.
+6. **How your order is made.** Four arch-topped photos. On a laptop the row slides sideways as you scroll; phones swipe.
+7. **What people say.** Big rounded quote cards, chocolate and caramel in turn, with round arrow buttons. Only real reviews (4 or 5 stars with a comment) are shown, and the section stays hidden until there are three.
+8. **Pickup and delivery**, then the footer.
 
 ## Motion
 
@@ -91,6 +93,7 @@ All in `client/public/photos/`, mapped in `client/src/photos.js`:
 - `home/`: the arch photos (`KITCHEN`), the four steps and the plain-topped cake used for the live message in "Celebrate with cake".
 - `FLAVOUR_PHOTOS` finds a flavour by a word in its name, so renaming "Walnut" to "Walnut fudge" keeps its photo.
 - A photo uploaded in Manage menu replaces the bakery's own photo for that item.
+- If a photo can't load, the plate tries the bake's own menu photo before showing a drawn icon.
 
 Cleaned up before use:
 - Brand names on bakes were smoothed out: the chocolate bars on the dream cake, and the word stamped on the Biscoff biscuits.

@@ -255,6 +255,22 @@ p { margin: 0 0 0.8em; text-wrap: pretty; }
 }
 @media (hover: hover) and (pointer: fine) { .account-menu a:hover, .account-menu button:hover { background: var(--accent-tint); } }
 
+/* home page: the bar floats over the opening photos, see-through with white text,
+   and fills in white once you scroll past them */
+.site-header.is-home { position: fixed; left: 0; right: 0; transition: background-color 250ms var(--ease), border-color 250ms var(--ease); }
+.site-header.is-over { background: transparent; border-bottom-color: transparent; }
+.site-header.is-over .logo,
+.site-header.is-over .nav-links a,
+.site-header.is-over .nav-icon,
+.site-header.is-over .menu-toggle { color: #ffffff; }
+.site-header.is-over .nav-links .draw::after { background: #ffffff; }
+.site-header.is-over .nav-cart-count { box-shadow: none; }
+@media (hover: hover) and (pointer: fine) {
+  .site-header.is-over .nav-icon:hover { background: rgba(255, 255, 255, 0.16); }
+  .site-header.is-over .brand:hover .logo { color: #ffffff; opacity: 0.85; }
+}
+.site-header .logo, .site-header .nav-links a, .site-header .nav-icon { transition: color 250ms var(--ease), background-color 150ms var(--ease); }
+
 .menu-toggle {
   display: none; width: 48px; height: 48px; place-items: center; padding: 0;
   background: transparent; border: 0; border-radius: 50%; cursor: pointer; color: var(--ink);
@@ -409,14 +425,60 @@ p { margin: 0 0 0.8em; text-wrap: pretty; }
 .product-art.is-placeholder { color: var(--muted); }
 .product-art-icon { width: 34%; height: 34%; max-width: 160px; max-height: 160px; opacity: 0.8; }
 
+/* ---------- home: the opening screen, the slogan in white over the bakes ---------- */
+.cover { position: relative; overflow: hidden; height: 100svh; min-height: 560px; max-height: 1200px; background: #2a1810; color: #ffffff; }
+.cover-media { position: absolute; inset: -6% 0 -10%; }
+.cover-photo { width: 100%; height: 100%; object-fit: cover; }
+.photo-wall {
+  --tile: clamp(150px, calc(100svh * 1.4 / 4 - 16px), 360px);
+  position: absolute; left: 50%; top: 50%; width: 170vw; translate: -50% -50%; rotate: -7deg;
+  display: flex; flex-direction: column; gap: 16px;
+}
+.wall-row { overflow: visible; }
+.wall-row .marquee-track { will-change: transform; }
+.wall-tiles { gap: 16px; padding-right: 16px; }
+.wall-tiles img { flex: none; width: var(--tile); height: var(--tile); object-fit: cover; border-radius: 26px; }
+/* darker at the top for the nav and at the bottom for the headline */
+.cover-shade {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(26, 13, 7, 0.66) 0%, rgba(26, 13, 7, 0.22) 22%, rgba(26, 13, 7, 0.24) 48%, rgba(26, 13, 7, 0.8) 100%);
+}
+.cover-inner {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 2;
+  padding: 0 var(--gutter) clamp(36px, 6vh, 72px);
+}
+.cover-title {
+  margin: 0; color: #fbf8f2; line-height: 0.9; letter-spacing: -0.045em;
+}
+.cover-title .title-wide, .cover-title .title-stack {
+  align-items: flex-start; font-size: min(12rem, calc((100vw - 2 * var(--gutter)) / (var(--chars, 12) * 0.74)));
+}
+.cover-sticker {
+  position: absolute; z-index: 3; right: var(--gutter); bottom: clamp(48px, 13vh, 150px);
+  width: clamp(116px, 14vw, 220px); aspect-ratio: 1; border-radius: 50%;
+  display: grid; place-items: center; text-decoration: none;
+  background: #f4c34f; color: #241510;
+  font-family: var(--display); font-weight: var(--display-weight); text-transform: uppercase; letter-spacing: -0.02em;
+  font-size: clamp(1.0625rem, 1.9vw, 1.875rem); line-height: 1;
+  box-shadow: 0 18px 40px -18px rgba(26, 13, 7, 0.6);
+  animation: sticker-sway 7s ease-in-out infinite;
+  transition: scale 200ms var(--ease);
+}
+.cover-sticker span { rotate: -24deg; white-space: nowrap; }
+@keyframes sticker-sway { 0%, 100% { rotate: -5deg; } 50% { rotate: 6deg; } }
+@media (hover: hover) and (pointer: fine) { .cover-sticker:hover { scale: 1.06; } }
+.cover-sticker:focus-visible { outline: 3px solid #ffffff; outline-offset: 4px; }
+
 /* ---------- home: the slogan, with arch-topped photos sliding past under it ---------- */
 .intro { position: relative; overflow: hidden; padding: clamp(40px, 5vw, 72px) 0 clamp(40px, 5vw, 64px); }
 .intro-title {
   position: relative; z-index: 1; margin: 0 auto; padding: 0 var(--gutter);
-  display: flex; flex-direction: column; align-items: center; text-align: center;
-  /* as big as the longest line allows (--chars is its length) */
-  font-size: min(9.5rem, calc(92vw / (var(--chars, 12) * 0.7))); line-height: 0.92; letter-spacing: -0.045em;
+  text-align: center; line-height: 0.92; letter-spacing: -0.045em;
 }
+.title-wide, .title-stack { display: flex; flex-direction: column; }
+.title-stack { display: none; }
+/* as big as the longest line allows (--chars is its length) */
+.intro-title .title-wide { align-items: center; font-size: min(9.5rem, calc(92vw / (var(--chars, 12) * 0.7))); }
 .intro-line { display: flex; white-space: nowrap; }
 .intro-letter { display: inline-block; overflow: hidden; padding: 0.02em 0 0.06em; margin-bottom: -0.04em; }
 .intro-letter-in { display: inline-block; }
@@ -1200,6 +1262,13 @@ body:has(.mobile-cart-bar) .footer-bottom { padding-bottom: 92px; }
   .chips { margin-bottom: 32px; }
 
   .arch { --w: 46vw; border-radius: calc(var(--w) / 2) calc(var(--w) / 2) 18px 18px; }
+  .cover { height: 88svh; min-height: 500px; }
+  .has-stack .title-wide { display: none; }
+  .has-stack .title-stack { display: flex; }
+  .photo-wall { --tile: calc(88svh * 0.24); gap: 10px; width: 300vw; }
+  .wall-tiles { gap: 10px; padding-right: 10px; }
+  .wall-tiles img { border-radius: 18px; }
+  .cover-sticker { top: calc(var(--header) + 18px); bottom: auto; right: 16px; width: 108px; font-size: 0.9375rem; }
   .arch-doodle { width: 84px; }
   .intro-foot { flex-direction: column; align-items: flex-start; }
   .intro-foot .button-row { width: 100%; }

@@ -84,3 +84,27 @@ export function ArchStrip({ photos, speed = 70, eager = 3 }) {
     </div>
   )
 }
+
+// Rows of bake photos drifting slowly past in turns, tilted like a table seen from
+// above. The background of the opening screen until there's one wide photo for it.
+export function PhotoWall({ photos, rows = 5 }) {
+  return (
+    <div className="photo-wall">
+      {Array.from({ length: rows }, (_, r) => {
+        const start = (r * 4) % photos.length
+        const list = [...photos.slice(start), ...photos.slice(0, start)]
+        return (
+          <div key={r} className="wall-row">
+            <div className={`marquee-track${r % 2 ? ' is-reverse' : ''}`} style={{ '--marquee-speed': `${120 + r * 22}s` }}>
+              {[0, 1].map(copy => (
+                <div key={copy} className="marquee-row wall-tiles">
+                  {list.map((p, i) => <img key={i} src={p.src} alt="" width="820" height="820" decoding="async" />)}
+                </div>
+              ))}
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}

@@ -18,7 +18,7 @@ import CakeMessage from '../components/CakeMessage'
 import { menuEntries } from '../menuCards'
 import Plate from '../components/Plate'
 import ScrollWord from '../components/ScrollWord'
-import { ArchStrip } from '../components/Marquee'
+import { ArchStrip, PhotoWall } from '../components/Marquee'
 import { IngredientTags, ingredientsFor } from '../components/Ingredients'
 import { Stars } from '../components/Stars'
 import { SkeletonGrid } from '../components/Motion'
@@ -68,6 +68,58 @@ function TitleLetter({ char, index, count, line, progress }) {
   )
 }
 
+// A short line split into two for a big heading
+function twoLines(text) {
+  const words = text.split(' ')
+  const half = Math.ceil(words.length / 2)
+  return [words.slice(0, half).join(' '), words.slice(half).join(' ')].filter(Boolean)
+}
+
+// `stack`: on phones, one word per line instead, so the letters can be bigger
+function BigTitle({ id, as: Tag, className, text, progress, stack = false }) {
+  const longest = lines => Math.max(...lines.map(l => l.length))
+  const draw = (lines, cls) => (
+    <span className={cls} style={{ '--chars': longest(lines) }} aria-hidden="true">
+      {lines.map((line, li) => (
+        <span key={li} className="intro-line">
+          {[...line].map((c, i) => <TitleLetter key={i} char={c} index={i} count={line.length} line={li} progress={progress} />)}
+        </span>
+      ))}
+    </span>
+  )
+  return (
+    <Tag id={id} className={`${className}${stack ? ' has-stack' : ''}`}>
+      <span className="sr-only">{text}</span>
+      {draw(twoLines(text), 'title-wide')}
+      {stack && draw(text.split(' '), 'title-stack')}
+    </Tag>
+  )
+}
+
+// The opening screen: the slogan in white over the bakes, the nav floating on top
+function Cover() {
+  const reduce = useReducedMotion()
+  const ref = useRef(null)
+  const still = useMotionValue(0)
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] })
+  const progress = reduce ? still : scrollYProgress
+  const mediaY = useTransform(progress, [0, 1], ['0%', '16%'])
+  return (
+    <section className="cover" ref={ref} aria-labelledby="cover-title">
+      <motion.div className="cover-media" style={reduce ? undefined : { y: mediaY }} aria-hidden="true">
+        {PHOTOS.cover
+          ? <img className="cover-photo" src={PHOTOS.cover} alt="" fetchPriority="high" />
+          : <PhotoWall photos={KITCHEN} />}
+      </motion.div>
+      <div className="cover-shade" aria-hidden="true" />
+      <div className="cover-inner">
+        <BigTitle id="cover-title" as="h1" className="cover-title" text={BAKERY.slogan} progress={progress} stack />
+      </div>
+      <Link to="/menu" className="cover-sticker"><span>Order now</span></Link>
+    </section>
+  )
+}
+
 function Intro() {
   const reduce = useReducedMotion()
   const ref = useRef(null)
@@ -75,25 +127,14 @@ function Intro() {
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] })
   const progress = reduce ? still : scrollYProgress
   const stripY = useTransform(progress, [0, 1], ['0px', '-140px'])
-  // "Where your cravings end" on two lines
-  const words = BAKERY.slogan.split(' ')
-  const half = Math.ceil(words.length / 2)
-  const lines = [words.slice(0, half).join(' '), words.slice(half).join(' ')].filter(Boolean)
   return (
     <section className="intro" ref={ref} aria-labelledby="intro-title">
-      <h1 id="intro-title" className="intro-title" style={{ '--chars': Math.max(...lines.map(l => l.length)) }}>
-        <span className="sr-only">{BAKERY.slogan}</span>
-        {lines.map((text, li) => (
-          <span key={li} className="intro-line" aria-hidden="true">
-            {[...text].map((c, i) => <TitleLetter key={i} char={c} index={i} count={text.length} line={li} progress={progress} />)}
-          </span>
-        ))}
-      </h1>
+      <BigTitle id="intro-title" as="h2" className="intro-title" text={`Baked to order in ${TOWN}`} progress={progress} />
       <motion.div className="intro-strip" style={reduce ? undefined : { y: stripY }}>
         <ArchStrip photos={KITCHEN} />
       </motion.div>
       <div className="container intro-foot">
-        <p>Cakes, brownies, cookies and cheesecakes, baked to order in {TOWN}. Pickup or delivery, pay by cash or UPI.</p>
+        <p>Cakes, brownies, cookies and cheesecakes from our home kitchen. Pickup or delivery, pay by cash or UPI.</p>
         <div className="button-row">
           <Link to="/menu" className="btn btn-primary btn-large">Order now</Link>
           <a href="#cakes" className="btn btn-large">Design a cake</a>
@@ -618,6 +659,8 @@ export default function Home() {
 
   return (
     <>
+      <Cover />
+
       <Intro />
 
       <Hero products={products} onOpen={p => sheet.open(p)} />

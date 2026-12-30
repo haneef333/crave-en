@@ -5,6 +5,9 @@ const H = '/photos/home/'
 const M = '/photos/menu/'
 
 export const PHOTOS = {
+  // One wide (16:9) photo for the opening screen, e.g. lots of bakes on a table seen from
+  // above. Leave null to show the drifting wall of bake photos instead.
+  cover: null,
   // Several bakes together (used where a general picture is needed)
   hero: `${H}brownie-box.webp`,
   // The cake in "Celebrate with cake": plain on top, so the customer's message shows there
